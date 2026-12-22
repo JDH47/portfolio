@@ -1,0 +1,2894 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>코드: FPGA 센서, 스톱워치, 시계, UART 통합 제어 시스템 · 정도헌 포트폴리오</title>
+<meta name="description" content="FPGA 센서, 스톱워치, 시계, UART 통합 제어 시스템 프로젝트 소스 코드">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#17152f;--bg2:#1f1c3d;--panel:#26234a;--line:#3a3670;
+  --ink:#f3f1ff;--mute:#b9b4e0;--pad:#d4b25a;
+  --rtl:#7b68e0;--uvm:#2fae9f;--fw:#d9893a;--ai:#b5508f;--pd:#c9a13b;--misc:#3b3866;
+  --sans:'Space Grotesk','IBM Plex Sans KR',system-ui,sans-serif;
+  --kr:'IBM Plex Sans KR',system-ui,sans-serif;
+  --mono:'IBM Plex Mono',ui-monospace,monospace;
+}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px;scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 var(--kr);overflow-x:clip;word-break:keep-all}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--pad);outline-offset:3px;border-radius:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 clamp(16px,4vw,40px)}
+h1,h2,h3{font-family:var(--sans);line-height:1.12;margin:0;letter-spacing:-0.01em}
+h2{font-size:clamp(28px,3.6vw,40px);font-weight:700}
+p{margin:0}
+
+header{position:relative;z-index:5;background:rgba(23,21,47,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+@media (min-width:900px){header{position:sticky;top:0}}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:64px}
+.bar strong{font-family:var(--sans);font-size:18px;font-weight:700;display:flex;align-items:center;gap:10px}
+.bar strong i{width:14px;height:14px;background:var(--pad);border-radius:2px}
+nav{display:flex;gap:2px;overflow-x:auto}
+nav a{flex:none;text-decoration:none;font-size:15px;padding:10px 12px;border-radius:6px;color:var(--mute)}
+nav a:hover{color:var(--ink);background:var(--panel)}
+@media (max-width:600px){nav a{font-size:14px;padding:8px 7px}.bar strong{font-size:16px}}
+
+/* hero */
+.hero{padding:clamp(36px,6vw,80px) 0 clamp(48px,6vw,80px);background:radial-gradient(ellipse at 75% 40%,#2a2660 0%,var(--bg) 60%)}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:clamp(32px,5vw,64px);align-items:center}
+@media (max-width:900px){.hero .wrap{grid-template-columns:minmax(0,1fr)}}
+.lead{display:grid;gap:18px}
+.lead .who{color:var(--mute);font-size:17px}
+.lead h1{font-size:clamp(34px,4.6vw,52px);font-weight:700;line-height:1.1}
+.lead .sub{color:var(--mute);font-size:17px;max-width:56ch}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px}
+.btn{display:inline-flex;align-items:center;min-height:46px;padding:0 20px;border-radius:8px;font-weight:600;font-size:15px;text-decoration:none;border:1.5px solid var(--line);background:none;color:inherit;font-family:inherit;cursor:pointer}
+.btn.solid{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn:hover{border-color:var(--mute)}
+.btn.solid:hover{background:#dcd8ff}
+.legend{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:14px;color:var(--mute);margin-top:4px}
+.legend span{display:inline-flex;align-items:center;gap:7px}
+.legend i{width:12px;height:12px;border-radius:2px;background:var(--c)}
+
+/* die */
+.chip{display:grid;gap:12px}
+.die{position:relative;aspect-ratio:6/5;background:#0e0c22;border-radius:6px;padding:22px;box-shadow:0 30px 80px rgba(0,0,0,.45)}
+.die::before{content:"";position:absolute;inset:7px;border:7px dashed var(--pad);border-radius:3px;opacity:.85;pointer-events:none}
+.core{position:relative;height:100%;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:repeat(5,minmax(0,1fr));gap:5px;background:#0e0c22}
+.blk{position:relative;border:0;padding:10px;text-align:left;font:inherit;color:#fff;cursor:pointer;border-radius:2px;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;gap:4px;
+  background:var(--c);background-image:repeating-linear-gradient(90deg,rgba(255,255,255,.07) 0 2px,transparent 2px 9px),repeating-linear-gradient(0deg,rgba(0,0,0,.12) 0 1px,transparent 1px 14px);transition:filter .15s}
+.blk:hover,.blk:focus-visible,.blk.on{filter:brightness(1.18) saturate(1.1)}
+.blk.dim{filter:brightness(.55) saturate(.6)}
+.blk b{font-family:var(--sans);font-weight:700;font-size:clamp(12px,1.25vw,16px);line-height:1.15;text-shadow:0 1px 2px rgba(0,0,0,.4)}
+.blk small{font-family:var(--mono);font-size:11px;opacity:.85}
+.blk.misc{cursor:default;background-color:var(--misc)}
+.blk.misc b{font-weight:500;color:var(--mute)}
+@media (max-width:520px){.die{padding:16px}.die::before{inset:5px;border-width:5px}.blk{padding:6px}.blk small{display:none}}
+.readout{min-height:52px;display:grid;grid-template-columns:auto 1fr;gap:2px 12px;align-items:start;font-size:15px;color:var(--mute)}
+.readout b{font-family:var(--sans);color:var(--ink);font-weight:600}
+
+section{padding:clamp(56px,8vw,96px) 0}
+.head{display:grid;gap:10px;margin-bottom:clamp(28px,4vw,44px);max-width:720px}
+.head p{color:var(--mute);font-size:17px}
+
+/* skills */
+#skills{background:var(--bg2)}
+.lanes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.lane{background:var(--panel);border-radius:10px;padding:26px;display:grid;gap:14px;align-content:start;border-top:6px solid var(--c)}
+.lane .tag{font-family:var(--sans);font-weight:600;font-size:20px}
+.big{font-family:var(--sans);font-size:clamp(32px,3.8vw,44px);font-weight:700;line-height:1;color:var(--c);filter:brightness(1.25)}
+.lane p{color:var(--mute);font-size:15px}
+.lane ul{margin:0;padding:0 0 0 18px;display:grid;gap:6px;font-size:15px}
+.tools{display:flex;flex-wrap:wrap;gap:6px}
+.tools span{font-size:13px;padding:3px 9px;border-radius:5px;background:var(--bg)}
+.extra{margin-top:16px;padding:18px 22px;background:var(--panel);border-radius:10px;display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;font-size:15px;color:var(--mute)}
+.extra b{font-family:var(--sans);color:var(--ink);display:flex;align-items:center;gap:8px}
+.extra b i{width:12px;height:12px;border-radius:2px;background:var(--ai)}
+@media (max-width:820px){.lanes{grid-template-columns:minmax(0,1fr)}}
+
+/* projects */
+.plist{display:grid;gap:18px}
+.proj{background:var(--panel);border-radius:12px;display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);overflow:hidden}
+.side{background:#100e26;padding:20px;display:grid;gap:14px;align-content:start}
+.mini{aspect-ratio:6/5;padding:8px;background:#0e0c22;border:3px dashed rgba(212,178,90,.6);border-radius:3px;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:repeat(5,minmax(0,1fr));gap:3px}
+.mini i{background:#2b2850;border-radius:1px}
+.mini i.on{background:var(--c);background-image:repeating-linear-gradient(90deg,rgba(255,255,255,.12) 0 2px,transparent 2px 7px)}
+.shot.fit{object-fit:contain;background:#fff;padding:6px}
+.shot{width:100%;object-fit:cover;aspect-ratio:4/3;background:#1b1940;border:1px dashed var(--line);border-radius:6px;display:grid;place-items:center;color:var(--mute);font-size:13px;text-align:center}
+.pbody{padding:24px 26px;display:grid;gap:12px;align-content:start}
+.bits{display:flex;gap:6px;flex-wrap:wrap}
+.bits span{display:inline-flex;align-items:center;gap:6px;font-size:13px;padding:2px 9px 2px 7px;border-radius:5px;background:var(--bg)}
+.bits span i{width:9px;height:9px;border-radius:2px;background:var(--c)}
+.proj h3{font-size:clamp(20px,2.2vw,24px)}
+.meta{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;color:var(--mute)}
+.result{font-size:15px;padding:12px 14px;background:var(--bg);border-radius:6px;color:#e6e3ff}
+a.more{justify-self:start;display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:8px;border:1.5px solid var(--pad);color:var(--pad);font-weight:600;font-size:15px;text-decoration:none}
+a.more:hover{background:rgba(212,178,90,.12)}
+details{border-top:1px solid var(--line);padding-top:10px}
+summary{cursor:pointer;font-weight:600;font-size:15px;min-height:44px;display:flex;align-items:center;gap:8px;list-style:none;color:var(--pad)}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"+";font-family:var(--mono);width:20px;height:20px;display:grid;place-items:center;border:1.5px solid currentColor;border-radius:4px;font-size:14px;line-height:1}
+details[open] summary::before{content:"−"}
+.dgrid{display:grid;gap:14px;padding:6px 0 4px;font-size:15px}
+.dgrid dl{display:grid;grid-template-columns:5.5em 1fr;gap:6px 12px;margin:0}
+.dgrid dt{color:var(--mute)}
+.dgrid dd{margin:0}
+.dgrid ol{margin:0;padding-left:20px;display:grid;gap:10px}
+.dgrid ol li b{display:block;font-weight:600}
+.dgrid ol li ul{margin:4px 0 0;padding-left:16px;color:var(--mute)}
+@media (max-width:820px){.proj{grid-template-columns:minmax(0,1fr)}.side{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);align-items:start}}
+
+/* about */
+#about{background:var(--bg2)}
+.about{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(20px,3vw,36px)}
+.about article{display:grid;gap:10px;align-content:start}
+.about h3{font-size:19px;line-height:1.35}
+.about p{color:var(--mute);font-size:15.5px}
+@media (max-width:820px){.about{grid-template-columns:minmax(0,1fr)}}
+
+.edu{display:grid}
+.edu div{display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr);gap:8px 24px;padding:20px 0;border-bottom:1px solid var(--line)}
+.edu div:first-child{border-top:1px solid var(--line)}
+.edu time{font-family:var(--sans);color:var(--mute)}
+.edu b{font-weight:600;font-size:17px;display:block}
+.edu span{color:var(--mute);font-size:15px}
+@media (max-width:600px){.edu div{grid-template-columns:minmax(0,1fr)}}
+
+footer{background:#0e0c22;padding:clamp(48px,7vw,80px) 0 32px;border-top:7px dashed var(--pad)}
+footer .wrap{display:grid;gap:24px}
+.mail{display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-size:clamp(18px,2.4vw,24px);font-family:var(--sans);font-weight:600}
+.small{font-size:13px;color:var(--mute);margin-top:24px}
+
+.dhero{padding:clamp(28px,5vw,56px) 0 clamp(24px,4vw,40px)}
+.dhero .wrap{display:grid;gap:14px}
+.back{color:var(--mute);text-decoration:none;font-size:15px;min-height:44px;display:inline-flex;align-items:center}
+.back:hover{color:var(--ink)}
+.dhero h1{font-size:clamp(28px,4vw,44px);line-height:1.15;max-width:24ch}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:8px}
+.facts div{background:var(--panel);border-radius:10px;padding:14px 16px}
+.facts dt{color:var(--mute);font-size:13px}.facts dd{margin:2px 0 0;font-size:15px}
+@media(max-width:700px){.facts{grid-template-columns:minmax(0,1fr)}}
+.gal{position:relative}
+.track{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:10px}
+.track figure{flex:0 0 min(86%,760px);scroll-snap-align:start;margin:0;background:var(--panel);border-radius:12px;overflow:hidden}
+.track img{width:100%;aspect-ratio:16/10;object-fit:contain;background:#fff;display:block}
+.track figcaption{padding:10px 14px;font-size:14px;color:var(--mute)}
+.track figcaption b{color:var(--pad);margin-right:6px}
+.gnav{display:flex;gap:8px;margin-top:10px}
+.gnav button{min-width:44px;min-height:44px;border-radius:8px;border:1.5px solid var(--line);background:none;color:var(--ink);font-size:18px;cursor:pointer}
+.gnav button:hover{border-color:var(--mute)}
+.block{display:grid;gap:12px}.block>*{max-width:820px}
+.block h2{font-size:clamp(22px,2.6vw,28px)}
+.steps{margin:0;padding-left:22px;display:grid;gap:14px}
+.steps>li b{display:block;font-size:17px}
+.steps ul{margin:6px 0 0;padding-left:18px;color:var(--mute)}
+.hero1{width:100%;max-height:520px;object-fit:contain;background:#fff;border-radius:12px}
+.res{display:flex;flex-wrap:wrap;gap:10px}.res .btn small{font-weight:400;color:inherit;opacity:.75;margin-left:8px}
+.cwrap{display:grid;grid-template-columns:minmax(0,280px) minmax(0,1fr);gap:24px;align-items:start}
+@media (max-width:900px){.cwrap{grid-template-columns:minmax(0,1fr)}}
+.ftree{background:var(--panel);border-radius:10px;padding:14px;display:grid;gap:2px;font-family:var(--mono);font-size:13px}
+@media (min-width:900px){.ftree{position:sticky;top:84px;max-height:calc(100vh - 110px);overflow:auto}}
+.ftree a{text-decoration:none;color:var(--mute);padding:5px 8px;border-radius:5px;overflow-wrap:anywhere}
+.ftree a:hover{background:var(--bg);color:var(--ink)}
+.ftree .dir{color:var(--pad);padding:10px 8px 2px;font-weight:500}
+.files{display:grid;gap:22px}
+.file{background:#100e26;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.file h3{font-family:var(--mono);font-weight:500;font-size:14px;padding:12px 16px;background:var(--panel);overflow-wrap:anywhere;display:flex;justify-content:space-between;gap:12px}
+.file h3 span{color:var(--mute);flex:none}
+.file pre{margin:0;padding:14px 16px;overflow:auto;max-height:640px;font:13px/1.55 var(--mono);color:#e6e3ff;tab-size:4}
+.dl{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}
+</style>
+</head>
+<body>
+<header><div class="wrap bar"><strong><i></i>정도헌</strong><nav aria-label="페이지 메뉴"><a href="../index.html#projects">프로젝트 목록</a><a href="../index.html#contact">연락처</a></nav></div></header>
+<main>
+<div class="dhero"><div class="wrap">
+<a class="back" href="watch.html">← 프로젝트 설명으로 돌아가기</a>
+<h1>FPGA 센서, 스톱워치, 시계, UART 통합 제어 시스템: 소스 코드</h1>
+<p style="color:var(--mute);font-size:17px;max-width:62ch">직접 작성한 소스 18개를 아래에서 바로 볼 수 있습니다. 프로젝트 전체 파일 18개는 zip으로 내려받을 수 있습니다.</p>
+
+<div class="dl"><a class="btn solid" href="../code/watch.zip" download>전체 코드 내려받기 (zip, 19KB)</a></div>
+</div></div>
+<section style="padding-top:0"><div class="wrap cwrap"><div class="ftree" role="navigation" aria-label="파일 목록"><div class="dir">최상위</div><a href="#f0">FND_Controller.v</a><a href="#f1">FND_Controller_10Kcnt.v</a><a href="#f2">FND_Controller_dht11.v</a><a href="#f3">SR04_controller.v</a><a href="#f4">SR04_top.v</a><a href="#f5">ascii_decoder.v</a><a href="#f6">btn_debounce.v</a><a href="#f7">control_unit.v</a><a href="#f8">dht11.v</a><a href="#f9">dht11_top.v</a><a href="#f10">fifo.v</a><a href="#f11">stopwatch.v</a><a href="#f12">top_module_uart_watch.v</a><a href="#f13">uart.v</a><a href="#f14">uart_fifo_lb.v</a><a href="#f15">uart_loop_back.v</a><a href="#f16">watch.v</a><a href="#f17">watch_stwatch_top_module.v</a></div><div class="files"><article class="file" id="f0"><h3>sensor_watch_uart_fifo/imports/FND_Controller.v<span>56줄</span></h3><pre><code>`timescale 1ns / 1ps
+
+module FND_Controller (
+    input clk,
+    input reset,
+    input [8:0] FND_in,
+    output [3:0] FND_com,
+    output [7:0] FND_data
+);
+
+    // assign FND_com = 4&#x27;b1110;
+    wire [3:0] w_digit_1, w_digit_10, w_digit_100, w_digit_1000;
+    wire [3:0] BCD;
+    wire [1:0] w_digit_sel;
+    wire w_1khz;
+
+    clk_div U_CLK_DIV (
+        .clk(clk),
+        .reset(reset),
+        .o_1khz(w_1khz)
+    );
+
+    counter_4 U_COUNTER_4 (
+        .clk(w_1khz),
+        .reset(reset),
+        .digit_sel(w_digit_sel)
+    );
+
+    decoder_2x4 U_DECODER_2x4 (
+        .digit_sel(w_digit_sel),
+        .FND_com  (FND_com)
+    );
+
+    digit_splitter U_DS (
+        .seg_data(FND_in),
+        .digit_1(w_digit_1),
+        .digit_10(w_digit_10),
+        .digit_100(w_digit_100),
+        .digit_1000(w_digit_1000)
+    );
+
+    MUX_4x1 U_MUX (
+        .sel(w_digit_sel),
+        .digit_1(w_digit_1),
+        .digit_10(w_digit_10),
+        .digit_100(w_digit_100),
+        .digit_1000(w_digit_1000),
+        .mux_out(BCD)
+    );
+
+    BCD U_BCD (
+        .BCD_in (BCD),
+        .BCD_out(FND_data)
+    );
+
+endmodule</code></pre></article><article class="file" id="f1"><h3>sensor_watch_uart_fifo/imports/FND_Controller_10Kcnt.v<span>153줄</span></h3><pre><code>`timescale 1ns / 1ps
+
+module FND_Controller_10K (
+    input clk,
+    input reset,
+    input [13:0] FND_in,
+    output [3:0] FND_com,
+    output [7:0] FND_data
+);
+
+    // assign FND_com = 4&#x27;b1110;
+    wire [3:0] w_digit_1, w_digit_10, w_digit_100, w_digit_1000;
+    wire [3:0] BCD;
+    wire [1:0] w_digit_sel;
+    wire w_1khz;
+
+    clk_div U_CLK_DIV (
+        .clk(clk),
+        .reset(reset),
+        .o_1khz(w_1khz)
+    );
+
+    counter_4 U_COUNTER_4 (
+        .clk(w_1khz),
+        .reset(reset),
+        .digit_sel(w_digit_sel)
+    );
+
+    decoder_2x4 U_DECODER_2x4 (
+        .digit_sel(w_digit_sel),
+        .FND_com  (FND_com)
+    );
+
+    digit_splitter U_DS (
+        .seg_data(FND_in),
+        .digit_1(w_digit_1),
+        .digit_10(w_digit_10),
+        .digit_100(w_digit_100),
+        .digit_1000(w_digit_1000)
+    );
+
+    MUX_4x1 U_MUX (
+        .sel(w_digit_sel),
+        .digit_1(w_digit_1),
+        .digit_10(w_digit_10),
+        .digit_100(w_digit_100),
+        .digit_1000(w_digit_1000),
+        .mux_out(BCD)
+    );
+
+    BCD U_BCD (
+        .BCD_in (BCD),
+        .BCD_out(FND_data)
+    );
+
+endmodule
+
+module clk_div (
+    input  clk,
+    input  reset,
+    output o_1khz
+);
+    reg [15:0] counter_reg;
+    reg clk_reg;
+
+    assign o_1khz = clk_reg;
+
+    always @(posedge clk, posedge reset) begin
+        if (reset) begin
+            counter_reg &lt;= 0;
+            clk_reg &lt;= 1&#x27;b0;
+        end else begin
+            counter_reg &lt;= counter_reg + 1;
+            if (counter_reg == (50000 - 1)) begin
+                counter_reg &lt;= 0;
+                clk_reg &lt;= ~clk_reg;
+            end
+        end
+    end
+
+endmodule
+
+module counter_4 (
+    input clk,
+    input reset,
+    output [1:0] digit_sel
+);
+
+    reg [1:0] counter_reg;
+
+    assign digit_sel = counter_reg;
+
+    // sequential logic : SL
+    always @(posedge clk, posedge reset) begin  // 클럭 비동기 리셋
+        if (reset) begin
+            counter_reg &lt;= 0;
+        end else begin
+            // operation
+            counter_reg &lt;= counter_reg + 1;
+        end
+    end
+
+endmodule
+
+module decoder_2x4 (
+    input [1:0] digit_sel,
+    output reg [3:0] FND_com
+);
+
+    always @(digit_sel) begin
+        case (digit_sel)
+            2&#x27;b00:   FND_com = 4&#x27;b1110;
+            2&#x27;b01:   FND_com = 4&#x27;b1101;
+            2&#x27;b10:   FND_com = 4&#x27;b1011;
+            2&#x27;b11:   FND_com = 4&#x27;b0111;
+            default: FND_com = 4&#x27;b1110;  // default value
+        endcase
+    end
+
+endmodule
+
+module digit_splitter (
+    input  [13:0] seg_data,
+    output [3:0] digit_1,
+    output [3:0] digit_10,
+    output [3:0] digit_100,
+    output [3:0] digit_1000
+);
+
+    assign digit_1 = seg_data % 10;
+    assign digit_10 = (seg_data / 10) % 10;
+    assign digit_100 = (seg_data / 100) % 10;
+    assign digit_1000 = (seg_data / 1000) % 10;
+
+endmodule
+
+module MUX_4x1 (
+    input [1:0] sel,  // mux selector
+    input [3:0] digit_1,
+    input [3:0] digit_10,
+    input [3:0] digit_100,
+    input [3:0] digit_1000,
+    output [3:0] mux_out
+);
+
+    // assign phrase
+    assign mux_out = (sel == 2&#x27;b00) ? digit_1 :  // true
+                     (sel == 2&#x27;b01) ? digit_10:
+                     (sel == 2&#x27;b10) ? digit_100 :
+                     (sel == 2&#x27;b11) ? digit_1000 : 4&#x27;b1111; // false case에 대해 x/z 삽입은 주의
+
+endmodule
+</code></pre></article><article class="file" id="f2"><h3>sensor_watch_uart_fifo/imports/FND_Controller_dht11.v<span>154줄</span></h3><pre><code>`timescale 1ns / 1ps
+
+module FND_Controller_dht11 (
+    input clk,
+    input reset,
+    input [15:0] humidity,
+    input [15:0] temprature,
+    input display_mode,
+    output [3:0] FND_com,
+    output [7:0] FND_data
+);
+
+    wire [3:0] w_int_digit_1, w_int_digit_10, w_dec_digit_1, w_dec_digit_10;
+    wire [15:0] w_selected_data;
+    wire [3:0] BCD;
+    wire [7:0] w_segment_data;
+    wire [2:0] w_digit_sel;
+
+    wire w_1khz;
+
+    assign w_selected_data = (display_mode) ? humidity : temprature;
+    assign FND_data = (w_digit_sel[1:0] == 2&#x27;b10) ? {1&#x27;b0, w_segment_data[6:0]} : {1&#x27;b1, w_segment_data[6:0]};
+
+    clk_div U_CLK_DIV (
+        .clk(clk),
+        .reset(reset),
+        .o_1khz(w_1khz)
+    );
+
+    counter_8 U_COUNTER_8 (
+        .clk(w_1khz),
+        .reset(reset),
+        .digit_sel(w_digit_sel)
+    );
+
+    decoder_2x4 U_DECODER_2x4 (
+        .digit_sel(w_digit_sel[1:0]),
+        .FND_com  (FND_com)
+    );
+
+    digit_splitter #(
+        .BIT_WIDTH(8)
+    ) U_DSP_INT (
+        .ds_in(w_selected_data[15:8]),
+        .digit_1(w_int_digit_1),
+        .digit_10(w_int_digit_10)
+    );
+
+    digit_splitter #(
+        .BIT_WIDTH(8)
+    ) U_DSP_DEC (
+        .ds_in(w_selected_data[7:0]),
+        .digit_1(w_dec_digit_1),
+        .digit_10(w_dec_digit_10)
+    );
+
+    MUX_8x1 U_MUX_8x1 (
+        .sel(w_digit_sel),
+        .in0(w_dec_digit_1),
+        .in1(w_dec_digit_10),
+        .in2(w_int_digit_1),
+        .in3(w_int_digit_10),
+        .in4(4&#x27;hf),
+        .in5(4&#x27;hf),
+        .in6(4&#x27;hf),
+        .in7(4&#x27;hf),
+        .mux_out(BCD)
+    );
+
+    BCD U_BCD (
+        .BCD_in (BCD),
+        .BCD_out(w_segment_data)
+    );
+
+endmodule
+
+module counter_8 (
+    input clk,
+    input reset,
+    output [2:0] digit_sel
+);
+
+    reg [2:0] counter_reg;
+
+    assign digit_sel = counter_reg;
+
+    // sequential logic : SL
+    always @(posedge clk, posedge reset) begin  // 클럭 비동기 리셋
+        if (reset) begin
+            counter_reg &lt;= 0;
+        end else begin
+            // operation
+            counter_reg &lt;= counter_reg + 1;
+        end
+    end
+
+endmodule
+
+module MUX_8x1 (
+    input [2:0] sel,  // mux selector
+    input [3:0] in0,  // sel 3&#x27;b000 
+    input [3:0] in1,  // sel 3&#x27;b001
+    input [3:0] in2,  // sel 3&#x27;b010
+    input [3:0] in3,  // sel 3&#x27;b011
+    input [3:0] in4,  // sel 3&#x27;b100
+    input [3:0] in5,  // sel 3&#x27;b101
+    input [3:0] in6,  // sel 3&#x27;b110
+    input [3:0] in7,  // sel 3&#x27;b111
+    output reg [3:0] mux_out
+);
+
+    always @(*) begin
+        case (sel)
+            3&#x27;b000: mux_out = in0;
+            3&#x27;b001: mux_out = in1;
+            3&#x27;b010: mux_out = in2;
+            3&#x27;b011: mux_out = in3;
+            3&#x27;b100: mux_out = in4;
+            3&#x27;b101: mux_out = in5;
+            3&#x27;b110: mux_out = in6;
+            3&#x27;b111: mux_out = in7;
+        endcase
+    end
+
+endmodule
+
+module BCD (
+    input [3:0] BCD_in,
+    output reg [7:0] BCD_out  // always 구문의 출력이 reg 타입이라서
+);
+
+    always @(BCD_in) begin  // @(대상) &lt;= 대상을 감시하라는 표시
+        case (BCD_in)  // case문 처리 시에는 Full Case 처리
+            4&#x27;b0000: BCD_out = 8&#x27;hc0;  // 0
+            4&#x27;b0001: BCD_out = 8&#x27;hf9;
+            4&#x27;b0010: BCD_out = 8&#x27;ha4;
+            4&#x27;b0011: BCD_out = 8&#x27;hb0;
+            4&#x27;b0100: BCD_out = 8&#x27;h99;
+            4&#x27;b0101: BCD_out = 8&#x27;h92;
+            4&#x27;b0110: BCD_out = 8&#x27;h82;
+            4&#x27;b0111: BCD_out = 8&#x27;hf8;
+            4&#x27;b1000: BCD_out = 8&#x27;h80;
+            4&#x27;b1001: BCD_out = 8&#x27;h90;  // 9
+            4&#x27;b1010: BCD_out = 8&#x27;h88;  // a
+            4&#x27;b1011: BCD_out = 8&#x27;h83;  // b
+            4&#x27;b1100: BCD_out = 8&#x27;hc6;  // c
+            4&#x27;b1101: BCD_out = 8&#x27;ha1;  // d
+            4&#x27;b1110: BCD_out = 8&#x27;h7f;  // e -&gt; dot on
+            4&#x27;b1111: BCD_out = 8&#x27;hff;  // f -&gt; dot off
+        endcase
+    end  // always 구문의 출력은 항상 reg type으로만 가능
+
+endmodule
+</code></pre></article><article class="file" id="f3"><h3>sensor_watch_uart_fifo/imports/SR04_controller.v<span>207줄</span></h3><pre><code>`timescale 1ns / 1ps
+
+module SR04_controller (
+    input clk,
+    input reset,
+    input start,
+    input echo,
+    output trigger,
+    output done,
+    output [8:0] distance
+);
+
+    localparam [2:0] IDLE = 0, START = 1, WAIT = 2, CALC = 3, DONE = 4;
+    reg [2:0] cur_state, nxt_state;
+    reg [$clog2(36_000)-1 : 0] us_count_reg, us_count_nxt;
+    reg [$clog2(58*400)-1 : 0] tick_count_reg, tick_count_nxt;
+    reg runstop_reg, runstop_nxt, trigger_reg, trigger_nxt, done_reg, done_nxt;
+    reg echo_meta, echo_sync, start_reg, clear;
+    wire w_us_tick, w_runstop;
+    wire [$clog2(58*400)-1 : 0] w_distance;
+
+    assign w_runstop = runstop_reg;
+    assign trigger = trigger_reg;
+    assign w_distance = tick_count_reg/* ((cur_state == DONE) &amp;&amp; !echo) ? tick_count_reg : 0 */;
+    assign distance = (w_distance / 58);
+    assign done = done_reg;
+
+    tick_us_sr04 U_TICK_US (
+        .clk(clk),
+        .reset(reset),
+        .run_stop(w_runstop),
+        .clear(clear),
+        .o_tick_us(w_us_tick)
+    );
+
+    always @(posedge clk, posedge reset) begin
+        if (reset) begin
+            cur_state &lt;= IDLE;
+            us_count_reg &lt;= 0;
+            tick_count_reg &lt;= 0;
+            runstop_reg &lt;= 0;
+            trigger_reg &lt;= 0;
+            done_reg &lt;= 0;
+        end else begin
+            cur_state &lt;= nxt_state;
+            us_count_reg &lt;= us_count_nxt;
+            tick_count_reg &lt;= tick_count_nxt;
+            trigger_reg &lt;= trigger_nxt;
+            runstop_reg &lt;= runstop_nxt;
+            done_reg &lt;= done_nxt;
+        end
+    end
+
+    // start input pending
+    always @(posedge clk, posedge reset) begin
+        if(reset) start_reg &lt;= 0;
+        else if(start) start_reg &lt;= 1&#x27;b1;
+        else if(cur_state == IDLE &amp;&amp; !done_reg &amp;&amp; start_reg) start_reg &lt;= 0;
+    end
+
+    // echo input meta-stable clear
+    always @(posedge clk, posedge reset) begin
+        if(reset) begin
+            echo_meta &lt;= 0;
+            echo_sync &lt;= 0;
+        end else begin
+            echo_meta &lt;= echo;
+            echo_sync &lt;= echo_meta;
+        end
+    end
+
+    always @(*) begin
+        us_count_nxt = us_count_reg;
+        tick_count_nxt = tick_count_reg;
+        nxt_state = cur_state;
+        runstop_nxt = runstop_reg;
+        trigger_nxt = trigger_reg;
+        done_nxt = done_reg;
+        clear = 0;
+        case (cur_state)
+            IDLE: begin
+                runstop_nxt = 0;
+                trigger_nxt = 0;
+                clear = 1;
+                if (done) begin
+                    clear = 0;
+                    runstop_nxt = 1;
+                    if (w_us_tick) begin
+                        us_count_nxt = us_count_reg + 1;
+                        if (us_count_reg == 60000) begin
+                            done_nxt = 0;
+                            us_count_nxt = 0;
+                        end
+                    end
+                end else begin
+                    if(start_reg) begin
+                        nxt_state = START;
+                        done_nxt = 0;
+                        us_count_nxt = 0;
+                        tick_count_nxt = 0;
+                    end
+                end
+            end
+            START: begin
+                if (!start_reg) begin
+                    nxt_state   = WAIT;
+                    runstop_nxt = ~runstop_reg;
+                    trigger_nxt = 1;
+                end
+            end
+            WAIT: begin
+                if (w_us_tick) begin
+                    us_count_nxt = us_count_reg + 1;
+                    if (us_count_reg == 10) begin
+                        trigger_nxt = 0;
+                    end
+                    if (us_count_reg &gt; 23200) begin
+                        nxt_state = IDLE;
+                        us_count_nxt = 0;
+                        done_nxt = 1;
+                    end else if (!trigger_reg &amp;&amp; echo_sync) begin
+                        nxt_state = CALC;
+                        us_count_nxt = 0;
+                    end
+                end
+            end
+            CALC: begin
+                if (echo_sync) begin
+                    if (w_us_tick) begin
+                        tick_count_nxt = tick_count_reg + 1;
+                        us_count_nxt   = us_count_reg + 1;
+                        if (tick_count_reg == (58 * 400) - 1) begin
+                            nxt_state = DONE;
+                            tick_count_nxt = 58 * 400;
+                            us_count_nxt = 0;
+                        end
+                    end
+                end else begin
+                    if (tick_count_reg &lt;= (58 * 2) - 1) begin
+                        nxt_state = DONE;
+                        tick_count_nxt = 58 * 2;
+                        us_count_nxt = 0;
+                    end else begin
+                        nxt_state = DONE;
+                        us_count_nxt = 0;
+                    end
+                end
+            end
+            DONE: begin
+                if (w_us_tick) begin
+                    us_count_nxt = us_count_reg + 1;
+                    if (us_count_reg == 9) begin
+                        nxt_state = IDLE;
+                        done_nxt = 1;
+                        runstop_nxt = ~runstop_reg;
+                        us_count_nxt = 0;
+                    end else begin
+                        done_nxt = 0;
+                    end
+                end
+            end
+            default: begin
+                nxt_state = IDLE;
+                runstop_nxt = 0;
+                trigger_nxt = 0;
+                done_nxt = 0;
+                us_count_nxt = 0;
+                tick_count_nxt = 0;
+                clear = 1;
+            end
+        endcase
+    end
+
+endmodule
+
+module tick_us_sr04 (
+    input  clk,
+    input  reset,
+    input  run_stop,
+    input  clear,
+    output o_tick_us
+);
+
+    reg o_tick_reg;
+    reg [$clog2(100)-1 : 0] us_counter;
+
+    assign o_tick_us = o_tick_reg;
+
+    always @(posedge clk, posedge reset) begin
+        if (reset | clear) begin
+            us_counter &lt;= 0;
+            o_tick_reg &lt;= 0;
+        end else begin
+            if (run_stop) begin
+                us_counter &lt;= us_counter + 1;
+                if (us_counter == 99) begin
+                    us_counter &lt;= 0;
+                    o_tick_reg &lt;= 1;
+                end else begin
+                    o_tick_reg &lt;= 0;
+                end
+            end
+        end
+    end
+
+endmodule
+</code></pre></article><article class="file" id="f4"><h3>sensor_watch_uart_fifo/imports/SR04_top.v<span>43줄</span></h3><pre><code>`timescale 1ns / 1ps
+
+module SR04_top(
+    input clk,
+    input reset,
+    input btn_R,
+    input echo, // JA1
+    output trigger, // JA2
+    output [3:0] FND_com,
+    output [7:0] FND_data,
+    output led
+    );
+
+    wire o_start;
+    wire [8:0] w_distance_data;
+
+    btn_debounce U_BD_START(
+    .clk(clk),
+    .reset(reset),
+    .i_btn(btn_R),
+    .o_btn(o_start)
+    );
+
+    SR04_controller U_SR04_CNTL (
+    .clk(clk),
+    .reset(reset),
+    .start(o_start),
+    .echo(echo),
+    .trigger(trigger),
+    .done(led),
+    .distance(w_distance_data)
+    );
+
+    FND_Controller U_FND_CNTL(
+    .clk(clk),
+    .reset(reset),
+    .FND_in(w_distance_data),
+    .FND_com(FND_com),
+    .FND_data(FND_data)
+    );
+
+endmodule
+</code></pre></article><article class="file" id="f5"><h3>sensor_watch_uart_fifo/imports/ascii_decoder.v<span>53줄</span></h3><pre><code>`timescale 1ns / 1ps
+
+module ascii_decoder (
+    input [7:0] i_ascii,
+    input i_rx_done,
+    output reg o_sig_stw_btn_U,  // mode
+    output reg o_sig_stw_btn_D,  // laptime
+    output reg o_sig_stw_btn_L1,  // run
+    output reg o_sig_stw_btn_L2,  // stop
+    output reg o_sig_stw_btn_R,  // clear
+    output reg o_sig_wtc_btn_U,  // min up
+    output reg o_sig_wtc_btn_D,  // set mode
+    output reg o_sig_wtc_btn_L,  // hour up
+    output reg o_sig_wtc_btn_R  // sec up
+);
+
+    always @(*) begin
+        o_sig_stw_btn_U  = 1&#x27;b0;
+        o_sig_stw_btn_D  = 1&#x27;b0;
+        o_sig_stw_btn_L1 = 1&#x27;b0;
+        o_sig_stw_btn_L2 = 1&#x27;b0;
+        o_sig_stw_btn_R  = 1&#x27;b0;
+        o_sig_wtc_btn_U  = 1&#x27;b0;
+        o_sig_wtc_btn_D  = 1&#x27;b0;
+        o_sig_wtc_btn_L  = 1&#x27;b0;
+        o_sig_wtc_btn_R  = 1&#x27;b0;
+        if (i_rx_done) begin
+            case (i_ascii)
+                8&#x27;h72: o_sig_stw_btn_L1 = 1&#x27;b1;  // r, run
+                8&#x27;h73: o_sig_stw_btn_L2 = 1&#x27;b1;  // s, stop
+                8&#x27;h63: o_sig_stw_btn_R = 1&#x27;b1;  // c, clear
+                8&#x27;h6d: o_sig_stw_btn_U = 1&#x27;b1;  // m, mode
+                8&#x27;h6c: o_sig_stw_btn_D = 1&#x27;b1;  // l, laptime
+                8&#x27;h30: o_sig_wtc_btn_R = 1&#x27;b1;  // 0, sec up
+                8&#x27;h31: o_sig_wtc_btn_U = 1&#x27;b1;  // 1, min up
+                8&#x27;h32: o_sig_wtc_btn_L = 1&#x27;b1;  // 2, hour up
+                8&#x27;h33: o_sig_wtc_btn_D = 1&#x27;b1;  // 3, set mode
+            endcase
+        end else begin
+            o_sig_stw_btn_U  = 1&#x27;b0;
+            o_sig_stw_btn_D  = 1&#x27;b0;
+            o_sig_stw_btn_L1 = 1&#x27;b0;
+            o_sig_stw_btn_L2 = 1&#x27;b0;
+            o_sig_stw_btn_R  = 1&#x27;b0;
+            o_sig_wtc_btn_U  = 1&#x27;b0;
+            o_sig_wtc_btn_D  = 1&#x27;b0;
+            o_sig_wtc_btn_L  = 1&#x27;b0;
+            o_sig_wtc_btn_R  = 1&#x27;b0;
+        end
+    end
+
+endmodule
+</code></pre></article><article class="file" id="f6"><h3>sensor_watch_uart_fifo/imports/btn_debounce.v<span>56줄</span></h3><pre><code>`timescale 1ns / 1ps
+
+module btn_debounce(
+    input clk,
+    input reset,
+    input i_btn,
+    output o_btn
+    );
+
+    reg [7:0] debounce_shift_reg;  // Eight consecutive button samples
+    wire debounced_level;
+    reg debounced_level_d;
+
+    reg [$clog2(50000)-1:0] sample_clk_div_counter_reg;
+    reg sample_clk_1khz;
+
+    // Divide 100 MHz into a 1 kHz sampling clock.
+    // The output toggles every 50,000 clocks (500 us), so rising edges occur every 1 ms.
+    always @(posedge clk, posedge reset) begin
+        if(reset) begin
+            sample_clk_div_counter_reg &lt;= 0;
+            sample_clk_1khz &lt;= 0;
+        end else begin
+            sample_clk_div_counter_reg &lt;= sample_clk_div_counter_reg + 1;
+            if(sample_clk_div_counter_reg == (50000-1)) begin
+                sample_clk_div_counter_reg &lt;= 0;
+                sample_clk_1khz &lt;= ~sample_clk_1khz;
+            end
+        end
+    end
+
+    // Sample once per 1 ms. Eight consecutive high samples debounce the input in about 8 ms.
+    always @(posedge sample_clk_1khz, posedge reset) begin
+        if(reset) begin
+            debounce_shift_reg &lt;= 8&#x27;h00;
+        end else begin
+            debounce_shift_reg &lt;= {i_btn, debounce_shift_reg[7:1]};
+        end
+    end
+
+    // Assert only after all eight stored samples are high.
+    assign debounced_level = &amp;debounce_shift_reg;
+
+    // Delay the debounced level by one 100 MHz clock for rising-edge detection.
+    always @(posedge clk, posedge reset) begin
+        if(reset) debounced_level_d &lt;= 1&#x27;b0;
+        else begin
+            debounced_level_d &lt;= debounced_level;
+        end
+    end
+
+    // Generate a one-clock pulse when the debounced button becomes active.
+    assign o_btn = debounced_level &amp; (~debounced_level_d);
+
+endmodule
+</code></pre></article><article class="file" id="f7"><h3>sensor_watch_uart_fifo/imports/control_unit.v<span>182줄</span></h3><pre><code>`timescale 1ns / 1ps
+
+module sw_control_unit (
+    input clk,
+    input reset,
+    input i_runstop,
+    input i_clear,
+    input i_mode,
+    input i_option,
+    input i_ascii_run,
+    input i_ascii_stop,
+    input i_ascii_clear,
+    input i_ascii_mode,
+    input i_ascii_option,
+    output o_runstop,
+    output o_clear,
+    output o_mode,
+    output o_option,  // lap_diplay_active, toggle
+    output o_lap_cpt_sig  // lap_capture, tick
+);
+
+    parameter STOP = 3&#x27;b000, RUN = 3&#x27;b001, CLEAR = 3&#x27;b010, MODE = 3&#x27;b011, OPTION = 3&#x27;b100;
+
+    reg [2:0] current_state, next_state;
+    reg runstop_reg, runstop_next,
+        clear_reg, clear_next,
+        mode_reg, mode_next,
+        option_reg, option_next;
+
+    assign o_runstop = runstop_reg;
+    assign o_clear = clear_reg;
+    assign o_mode = mode_reg;
+    assign o_option = option_reg;
+    assign o_lap_cpt_sig = (current_state == RUN) &amp;&amp; (i_option||i_ascii_option) &amp;&amp; !option_reg;
+
+    always @(posedge clk, posedge reset) begin
+        if (reset) begin
+            current_state &lt;= STOP;
+            runstop_reg &lt;= 1&#x27;b0;
+            clear_reg &lt;= 1&#x27;b0;
+            mode_reg &lt;= 1&#x27;b0;
+            option_reg &lt;= 1&#x27;b0;
+        end else begin
+            current_state &lt;= next_state;
+            runstop_reg &lt;= runstop_next;
+            clear_reg &lt;= clear_next;
+            mode_reg &lt;= mode_next;
+            option_reg &lt;= option_next;
+        end
+    end
+
+    always @(*) begin
+        next_state = current_state;
+        runstop_next = runstop_reg;
+        clear_next = clear_reg;
+        mode_next = mode_reg;
+        option_next = option_reg;
+        case (current_state)
+            STOP: begin  // 정지상태
+                runstop_next = 1&#x27;b0;
+                clear_next   = 1&#x27;b0;
+                option_next  = 1&#x27;b0;
+                if (i_runstop|i_ascii_run) next_state = RUN;
+                else if (i_clear|i_ascii_clear) next_state = CLEAR;
+                else if (i_mode|i_ascii_mode) next_state = MODE;
+                else next_state = current_state;
+            end
+            RUN: begin  // 가산시작
+                runstop_next = 1&#x27;b1;
+                if (i_runstop|i_ascii_stop) begin
+                    next_state = STOP;
+                end else if (i_option|i_ascii_option) begin
+                    next_state = OPTION;
+                end
+            end
+            CLEAR: begin  // 화면초기화
+                clear_next = 1&#x27;b1;
+                next_state = STOP;
+            end
+            MODE: begin  // 감산
+                mode_next  = ~mode_reg;
+                next_state = STOP;
+            end
+            OPTION: begin  // 랩타임
+                // 구현 코드
+                option_next = ~option_reg;
+                next_state  = RUN;
+            end
+        endcase
+    end
+
+endmodule
+
+module watch_control_unit (
+    input clk,
+    input reset,
+    input i_hour_up,  // btn_L
+    input i_sec_up,  // btn_R
+    input i_min_up,  // btn_U
+    input i_set_mode,  // btn_D
+    input i_ascii_hour_up, 
+    input i_ascii_sec_up,  
+    input i_ascii_min_up,  
+    input i_ascii_set_mode,
+    output o_hour_up,
+    output o_sec_up,
+    output o_min_up,
+    output o_set_mode,
+    output o_set_confirm_sig
+);
+
+    parameter RUN = 3&#x27;b000, SET = 3&#x27;b001, HOUR_UP = 3&#x27;b010, MIN_UP = 3&#x27;b011, SEC_UP = 3&#x27;b100;
+
+    reg [2:0] current_state, next_state;
+    reg hour_up_reg, hour_up_next,
+        sec_up_reg, sec_up_next,
+        min_up_reg, min_up_next,
+        set_mode_reg, set_mode_next;
+
+    assign o_hour_up = hour_up_reg;
+    assign o_sec_up = sec_up_reg;
+    assign o_min_up = min_up_reg;
+    assign o_set_mode = set_mode_reg;
+    assign o_set_confirm_sig = (current_state == SET) &amp;&amp; (i_set_mode||i_ascii_set_mode) &amp;&amp; set_mode_reg;
+
+    always @(posedge clk, posedge reset) begin
+        if (reset) begin
+            current_state &lt;= RUN;
+            hour_up_reg &lt;= 1&#x27;b0;
+            min_up_reg &lt;= 1&#x27;b0;
+            sec_up_reg &lt;= 1&#x27;b0;
+            set_mode_reg &lt;= 1&#x27;b0;
+        end else begin
+            current_state &lt;= next_state;
+            hour_up_reg &lt;= hour_up_next;
+            sec_up_reg &lt;= sec_up_next;
+            min_up_reg &lt;= min_up_next;
+            set_mode_reg &lt;= set_mode_next;
+        end
+    end
+
+    always @(*) begin
+        next_state = current_state;
+        hour_up_next = hour_up_reg;
+        min_up_next = min_up_reg;
+        sec_up_next = sec_up_reg;
+        set_mode_next = set_mode_reg;
+        case (current_state)
+            RUN: begin
+                set_mode_next = 1&#x27;b0;
+                if (i_set_mode|i_ascii_set_mode) next_state = SET;
+                else next_state = current_state;
+            end
+            SET: begin
+                hour_up_next = 1&#x27;b0;
+                min_up_next  = 1&#x27;b0;
+                sec_up_next  = 1&#x27;b0;
+                set_mode_next = 1&#x27;b1;
+                if (i_hour_up|i_ascii_hour_up) next_state = HOUR_UP;
+                else if (i_min_up|i_ascii_min_up) next_state = MIN_UP;
+                else if (i_sec_up|i_ascii_sec_up) next_state = SEC_UP;
+                else if (i_set_mode|i_ascii_set_mode) next_state = RUN;
+                else next_state = current_state;
+            end
+            HOUR_UP: begin
+                hour_up_next = 1&#x27;b1;
+                next_state   = SET;
+            end
+            MIN_UP: begin
+                min_up_next = 1&#x27;b1;
+                next_state  = SET;
+            end
+            SEC_UP: begin
+                sec_up_next = 1&#x27;b1;
+                next_state  = SET;
+            end
+            default: next_state = RUN;
+        endcase
+    end
+
+endmodule
+</code></pre></article><article class="file" id="f8"><h3>sensor_watch_uart_fifo/imports/dht11.v<span>237줄</span></h3><pre><code>`timescale 1ns / 1ps
+
+module dht11_controller (
+    input clk,
+    input reset,
+    input start,
+    output [15:0] humidity,
+    output [15:0] temprature,
+    output done,
+    output valid,
+    inout dht11_io
+);
+
+    localparam [2:0] IDLE = 0, START = 1, WAIT = 2, SYNC_L = 3, SYNC_H = 4, DATA_L = 5, DATA_H = 6, STOP = 7;
+
+    reg [2:0] cur_state, nxt_state;
+    reg [$clog2(19000)-1:0] us_count_reg, us_count_nxt;
+    reg [15:0] humidity_reg, humidity_nxt, temprature_reg, temprature_nxt;
+    reg [7:0] checksum_reg, checksum_nxt;
+    reg [$clog2(40)-1:0] bit_count_reg, bit_count_nxt;
+    reg io_meta, io_sync, io_sync_d;
+    reg
+        io_ctrl_reg,
+        io_ctrl_nxt,
+        dht11_io_reg,
+        dht11_io_nxt,
+        done_reg,
+        done_nxt,
+        valid_reg,
+        valid_nxt;
+
+    wire w_us_tick;
+    wire io_rise = io_sync &amp; ~io_sync_d;
+    wire io_fall = ~io_sync &amp; io_sync_d;
+    wire clear;
+
+    assign dht11_io = (io_ctrl_reg) ? dht11_io_reg : 1&#x27;bz;
+    assign humidity = humidity_reg;
+    assign temprature = temprature_reg;
+    assign valid = valid_reg/* ((humidity[7:0]+humidity[15:8]+temprature[7:0]+temprature[15:8]) == checksum_reg)*/;
+    assign done = done_reg;
+    assign clear = (cur_state == IDLE) ? 1&#x27;b1 : 1&#x27;b0;
+
+    tick_us_dht11 U_TICK_US (
+        .clk(clk),
+        .reset(reset),
+        .run(1&#x27;b1),
+        .clear(clear),
+        .o_tick_us(w_us_tick)
+    );
+
+    always @(posedge clk, posedge reset) begin
+        if (reset) begin
+            io_meta   &lt;= 1;
+            io_sync   &lt;= 1;
+            io_sync_d &lt;= 1;
+        end else begin
+            io_meta   &lt;= dht11_io;
+            io_sync   &lt;= io_meta;
+            io_sync_d &lt;= io_sync;
+        end
+    end
+
+    always @(posedge clk, posedge reset) begin
+        if (reset) begin
+            cur_state &lt;= IDLE;
+            io_ctrl_reg &lt;= 0;
+            dht11_io_reg &lt;= 1;
+            humidity_reg &lt;= 0;
+            temprature_reg &lt;= 0;
+            checksum_reg &lt;= 0;
+            bit_count_reg &lt;= 0;
+            done_reg &lt;= 0;
+            us_count_reg &lt;= 0;
+            valid_reg &lt;= 0;
+        end else begin
+            cur_state &lt;= nxt_state;
+            io_ctrl_reg &lt;= io_ctrl_nxt;
+            dht11_io_reg&lt;= dht11_io_nxt;
+            humidity_reg &lt;= humidity_nxt;
+            temprature_reg &lt;= temprature_nxt;
+            checksum_reg &lt;= checksum_nxt;
+            bit_count_reg &lt;= bit_count_nxt;
+            done_reg &lt;= done_nxt;
+            us_count_reg &lt;= us_count_nxt;
+            valid_reg &lt;= valid_nxt;
+        end
+    end
+
+    always @(*) begin
+        nxt_state = cur_state;
+        io_ctrl_nxt = io_ctrl_reg;
+        dht11_io_nxt = dht11_io_reg;
+        humidity_nxt = humidity_reg;
+        temprature_nxt = temprature_reg;
+        checksum_nxt = checksum_reg;
+        bit_count_nxt = bit_count_reg;
+        done_nxt = done_reg;
+        us_count_nxt = us_count_reg;
+        valid_nxt = valid_reg;
+        case (cur_state)
+            IDLE: begin
+                io_ctrl_nxt = 1;
+                dht11_io_nxt = 1;
+                done_nxt = 0;
+                if (start) begin
+                    nxt_state = START;
+                    humidity_nxt = 0;
+                    temprature_nxt = 0;
+                    checksum_nxt = 0;
+                    bit_count_nxt = 0;
+                    valid_nxt = 0;
+                    us_count_nxt = 0;
+                    io_ctrl_nxt = 1;
+                    dht11_io_nxt = 0;
+                end
+            end
+            START: begin
+                io_ctrl_nxt = 1;
+                dht11_io_nxt = 0;
+                if (w_us_tick) begin
+                    if (us_count_reg == 18999) begin
+                        nxt_state = WAIT;
+                        us_count_nxt = 0;
+                        io_ctrl_nxt = 1;
+                        dht11_io_nxt = 1;
+                    end else us_count_nxt = us_count_reg + 1;
+                end
+            end
+            WAIT: begin
+                // tick count val &amp; !dht11_io
+                io_ctrl_nxt = 1;
+                dht11_io_nxt = 1;
+                if(w_us_tick) begin
+                    if(us_count_reg == 29) begin
+                        nxt_state = SYNC_L;
+                        us_count_nxt=0;
+                        io_ctrl_nxt = 0;
+                    end else us_count_nxt = us_count_reg + 1;
+                end
+            end
+            SYNC_L: begin
+                if (io_rise) begin
+                        nxt_state = SYNC_H;
+                        us_count_nxt = 0;
+                end else if (w_us_tick) begin
+                    us_count_nxt = us_count_reg + 1;
+                end
+            end
+            SYNC_H: begin
+                if (io_fall) begin
+                        nxt_state = DATA_L;
+                        us_count_nxt = 0;
+                end else if (w_us_tick) us_count_nxt = us_count_reg + 1;
+            end
+            DATA_L: begin
+                if (io_rise) begin
+                        nxt_state = DATA_H;
+                        us_count_nxt = 0;
+                end else if (w_us_tick) us_count_nxt = us_count_reg + 1;
+            end
+            DATA_H: begin
+                if (io_fall) begin
+                    if (bit_count_reg &lt; 40) begin
+                        if (us_count_reg &gt; 50) begin
+                            if (bit_count_reg &gt; 31)
+                                checksum_nxt = {checksum_reg[6:0], 1&#x27;b1};
+                            else if (bit_count_reg &gt; 15)
+                                temprature_nxt = {temprature_reg[14:0], 1&#x27;b1};
+                            else humidity_nxt = {humidity_reg[14:0], 1&#x27;b1};
+                        end else begin
+                            if (bit_count_reg &gt; 31)
+                                checksum_nxt = {checksum_reg[6:0], 1&#x27;b0};
+                            else if (bit_count_reg &gt; 15)
+                                temprature_nxt = {temprature_reg[14:0], 1&#x27;b0};
+                            else humidity_nxt = {humidity_reg[14:0], 1&#x27;b0};
+                        end
+                        if (bit_count_reg == 39) begin
+                            nxt_state = STOP;
+                            us_count_nxt = 0;
+                        end else begin
+                            nxt_state = DATA_L;
+                            us_count_nxt = 0;
+                        end
+                        bit_count_nxt = bit_count_reg + 1;
+                    end
+                end else if (w_us_tick) us_count_nxt = us_count_reg + 1;
+            end
+            STOP: begin
+                io_ctrl_nxt = 0;
+                if((humidity[7:0]+humidity[15:8]+temprature[7:0]+temprature[15:8]) == checksum_reg)
+                    valid_nxt = 1;
+                if (w_us_tick) begin
+                    us_count_nxt = us_count_reg + 1;
+                    if (us_count_reg == 49) begin
+                        nxt_state = IDLE;
+                        done_nxt  = 1;
+                    end else done_nxt = 0;
+                end
+            end
+        endcase
+    end
+
+endmodule
+
+module tick_us_dht11 (
+    input  clk,
+    input  reset,
+    input  run,
+    input  clear,
+    output o_tick_us
+);
+
+    reg o_tick_reg;
+    reg [$clog2(100)-1 : 0] us_counter;
+
+    assign o_tick_us = o_tick_reg;
+
+    always @(posedge clk, posedge reset) begin
+        if (reset | clear) begin
+            us_counter &lt;= 0;
+            o_tick_reg &lt;= 0;
+        end else begin
+            if (run) begin
+                us_counter &lt;= us_counter + 1;
+                if (us_counter == 99) begin
+                    us_counter &lt;= 0;
+                    o_tick_reg &lt;= 1;
+                end else begin
+                    o_tick_reg &lt;= 0;
+                end
+            end
+        end
+    end
+
+endmodule
+</code></pre></article><article class="file" id="f9"><h3>sensor_watch_uart_fifo/imports/dht11_top.v<span>46줄</span></h3><pre><code>`timescale 1ns / 1ps
+
+module dht11_top(
+    input clk,
+    input reset,
+    input btn_R,
+    input sw,
+    inout dht11_io, // JB1
+    output [3:0] FND_com,
+    output [7:0] FND_data,
+    output [1:0] led
+    );
+
+    wire o_start;
+    wire [15:0] w_humi, w_temp;
+
+    btn_debounce U_BD_START(
+    .clk(clk),
+    .reset(reset),
+    .i_btn(btn_R),
+    .o_btn(o_start)
+    );
+
+    dht11_controller U_DHT11_CTRL (
+    .clk(clk),
+    .reset(reset),
+    .start(o_start),
+    .humidity(w_humi),
+    .temprature(w_temp),
+    .done(led[0]),
+    .valid(led[1]),
+    .dht11_io(dht11_io)
+    );
+
+    FND_Controller_dht11 U_FND_CNTL_dht11 (
+    .clk(clk),
+    .reset(reset),
+    .humidity(w_humi),
+    .temprature(w_temp),
+    .display_mode(sw),
+    .FND_com(FND_com),
+    .FND_data(FND_data)
+);
+
+endmodule
+</code></pre></article><article class="file" id="f10"><h3>sensor_watch_uart_fifo/imports/fifo.v<span>144줄</span></h3><pre><code>`timescale 1ns / 1ps
+
+module fifo #(
+    parameter WIDTH = 2
+) (
+    input clk,
+    input reset,
+    input push,
+    input pop,
+    input [7:0] wdata,  // push data
+    output [7:0] rdata,  // pop data
+    output full,
+    output empty
+);
+
+    wire [WIDTH-1:0] w_wptr, w_rptr;
+
+    register_file #(
+        .WIDTH(2)
+    ) U_REG_FILE (
+        .clk(clk),
+        .waddr(w_wptr),
+        .raddr(w_rptr),
+        .wdata(wdata),
+        .we((~full &amp; push)),
+        .rdata(rdata)
+    );
+
+    controlunit #(
+        .WIDTH(2)
+    ) U_CTRL_UNIT (
+        .clk  (clk),
+        .reset(reset),
+        .push (push),
+        .pop  (pop),
+        .wptr (w_wptr),
+        .rptr (w_rptr),
+        .full (full),
+        .empty(empty)
+    );
+
+endmodule
+
+module register_file #(
+    parameter WIDTH = 2
+) (
+    input clk,
+    input [WIDTH-1:0] waddr,
+    input [WIDTH-1:0] raddr,
+    input [7:0] wdata,
+    input we,
+    output [7:0] rdata
+);
+
+    parameter DEPTH = 2 ** WIDTH;
+    reg [7:0] register_file[0:DEPTH-1];
+
+    always @(posedge clk) begin
+        if (we) begin
+            register_file[waddr] &lt;= wdata;
+        end
+    end
+
+    // rdata : CL output
+    assign rdata = register_file[raddr];
+
+endmodule
+
+module controlunit #(
+    parameter WIDTH = 2
+) (
+    input clk,
+    input reset,
+    input push,
+    input pop,
+    output [WIDTH-1:0] wptr,
+    output [WIDTH-1:0] rptr,
+    output full,
+    output empty
+);
+
+    reg [WIDTH-1:0] wptr_reg, wptr_nxt, rptr_reg, rptr_nxt;
+    reg full_reg, full_nxt, empty_reg, empty_nxt;
+
+    assign wptr  = wptr_reg;
+    assign rptr  = rptr_reg;
+    assign full  = full_reg;
+    assign empty = empty_reg;
+
+    always @(posedge clk, posedge reset) begin
+        if (reset) begin
+            wptr_reg  &lt;= 0;
+            rptr_reg  &lt;= 0;
+            full_reg  &lt;= 0;
+            empty_reg &lt;= 1;
+        end else begin
+            wptr_reg  &lt;= wptr_nxt;
+            rptr_reg  &lt;= rptr_nxt;
+            full_reg  &lt;= full_nxt;
+            empty_reg &lt;= empty_nxt;
+        end
+    end
+
+    always @(*) begin
+        wptr_nxt  = wptr_reg;
+        rptr_nxt  = rptr_reg;
+        full_nxt  = full_reg;
+        empty_nxt = empty_reg;
+        case ({
+            push, pop
+        })
+            2&#x27;b00: begin  // init
+            end
+            2&#x27;b01: begin  // pop
+                if (!empty) begin
+                    rptr_nxt = rptr_reg + 1;
+                    full_nxt = 1&#x27;b0;
+                    if (wptr_reg == rptr_nxt) empty_nxt = 1&#x27;b1;
+                end
+            end
+            2&#x27;b10: begin  // push
+                if (!full) begin
+                    wptr_nxt  = wptr_reg + 1;
+                    empty_nxt = 1&#x27;b0;
+                    if (rptr_reg == wptr_nxt) full_nxt = 1&#x27;b1;
+                end
+            end
+            2&#x27;b11: begin  // push-pop
+                if (full) begin
+                    rptr_nxt = rptr_reg + 1;
+                    full_nxt = 1&#x27;b0;
+                end else if (empty) begin
+                    wptr_nxt  = wptr_reg + 1;
+                    empty_nxt = 1&#x27;b0;
+                end else begin
+                    wptr_nxt = wptr_reg + 1;
+                    rptr_nxt = rptr_reg + 1;
+                end
+            end
+        endcase
+    end
+
+endmodule
+</code></pre></article><article class="file" id="f11"><h3>sensor_watch_uart_fifo/imports/stopwatch.v<span>316줄</span></h3><pre><code>`timescale 1ns / 1ps
+
+module top_stopwatch #(
+    parameter MSEC_WIDTH = 7,
+    SEC_WIDTH = 6,
+    MIN_WIDTH = 6,
+    HOUR_WIDTH = 5
+) (
+    input clk,
+    input reset,  // btn_C
+    input btn_U,  // mode_sel
+    input btn_L,  // run_stop
+    input btn_R,  // counter_clear
+    input btn_D,  // option(laptime)
+    input ascii_U, // mode_sel, m
+    input ascii_D, // laptime, l
+    input ascii_L1, // run, r
+    input ascii_L2, // stop, s
+    input ascii_R, // clear, c
+    input display_mode,
+    output [3:0] FND_com,
+    output [7:0] FND_data,
+    output [1:0] led  // indicator
+);
+
+    wire w_clear, w_runstop, w_mode, w_option, w_option_capture;
+    wire [13:0] w_counter;
+    wire w_debounced_clear, w_debounced_runstop;
+    wire w_debounced_mode, w_debounced_option;
+
+    // normal time
+    wire [MSEC_WIDTH-1:0] w_msec;
+    wire [ SEC_WIDTH-1:0] w_sec;
+    wire [ MIN_WIDTH-1:0] w_min;
+    wire [HOUR_WIDTH-1:0] w_hour;
+    // lap time
+    wire [MSEC_WIDTH-1:0] w_lap_msec;
+    wire [ SEC_WIDTH-1:0] w_lap_sec;
+    wire [ MIN_WIDTH-1:0] w_lap_min;
+    wire [HOUR_WIDTH-1:0] w_lap_hour;
+    // disp time
+    wire [MSEC_WIDTH-1:0] w_disp_msec;
+    wire [ SEC_WIDTH-1:0] w_disp_sec;
+    wire [ MIN_WIDTH-1:0] w_disp_min;
+    wire [HOUR_WIDTH-1:0] w_disp_hour;
+
+    assign w_disp_msec = w_option ? w_lap_msec : w_msec;
+    assign w_disp_sec = w_option ? w_lap_sec : w_sec;
+    assign w_disp_min = w_option ? w_lap_min : w_min;
+    assign w_disp_hour = w_option ? w_lap_hour : w_hour;
+
+    assign led = 2&#x27;b01;
+
+    // Each button is sampled every 1 ms and accepted after eight consecutive samples.
+    btn_debounce U_BTN_DEBOUNCE_RUNSTOP (
+        .clk  (clk),
+        .reset(reset),
+        .i_btn(btn_L),
+        .o_btn(w_debounced_runstop)
+    );
+
+    btn_debounce U_BTN_DEBOUNCE_MODE (
+        .clk  (clk),
+        .reset(reset),
+        .i_btn(btn_U),
+        .o_btn(w_debounced_mode)
+    );
+
+    btn_debounce U_BTN_DEBOUNCE_CLEAR (
+        .clk  (clk),
+        .reset(reset),
+        .i_btn(btn_R),
+        .o_btn(w_debounced_clear)
+    );
+
+    btn_debounce U_BTN_DEBOUNCE_OPTION (
+        .clk  (clk),
+        .reset(reset),
+        .i_btn(btn_D),
+        .o_btn(w_debounced_option)
+    );
+
+    sw_control_unit U_SW_CONTROL_UNIT (
+        .clk(clk),
+        .reset(reset),
+        .i_runstop(w_debounced_runstop),
+        .i_clear(w_debounced_clear),
+        .i_mode(w_debounced_mode),
+        .i_option(w_debounced_option),
+        .i_ascii_run(ascii_L1),
+        .i_ascii_stop(ascii_L2),
+        .i_ascii_clear(ascii_R),
+        .i_ascii_mode(ascii_U),
+        .i_ascii_option(ascii_D),
+        .o_runstop(w_runstop),
+        .o_clear(w_clear),
+        .o_mode(w_mode),
+        .o_option(w_option),
+        .o_lap_cpt_sig(w_option_capture)
+    );
+
+    stopwatch_datapath U_STOPWATCH_DTP (
+        .clk(clk),
+        .reset(reset),
+        .run_stop(w_runstop),
+        .clear(w_clear),
+        .mode(w_mode),
+        .option(w_option_capture),
+        .msec(w_msec),
+        .sec(w_sec),
+        .min(w_min),
+        .hour(w_hour),
+        .msec_lap_dsp(w_lap_msec),
+        .sec_lap_dsp(w_lap_sec),
+        .min_lap_dsp(w_lap_min),
+        .hour_lap_dsp(w_lap_hour)
+    );
+
+    FND_Controller U_FND_CNTL (
+        .clk(clk),
+        .reset(reset),
+        .msec(w_disp_msec),
+        .sec(w_disp_sec),
+        .min(w_disp_min),
+        .hour(w_disp_hour),
+        .display_mode(display_mode),
+        .FND_com(FND_com),
+        .FND_data(FND_data)
+    );
+
+endmodule
+
+module stopwatch_datapath #(
+    parameter MSEC_WIDTH = 7,
+    SEC_WIDTH = 6,
+    MIN_WIDTH = 6,
+    HOUR_WIDTH = 5
+) (
+    input clk,
+    input reset,
+    input run_stop,
+    input clear,
+    input mode,
+    input option,
+    // real time
+    output [MSEC_WIDTH-1:0] msec,
+    output [SEC_WIDTH-1:0] sec,
+    output [MIN_WIDTH-1:0] min,
+    output [HOUR_WIDTH-1:0] hour,
+    // lap time
+    output [MSEC_WIDTH-1:0] msec_lap_dsp,
+    output [SEC_WIDTH-1:0] sec_lap_dsp,
+    output [MIN_WIDTH-1:0] min_lap_dsp,
+    output [HOUR_WIDTH-1:0] hour_lap_dsp
+);
+
+    wire w_tick_msec, w_tick_sec, w_tick_min, w_tick_hour;
+
+    // laptime register
+    reg [MSEC_WIDTH-1:0] lap_msec;
+    reg [ SEC_WIDTH-1:0] lap_sec;
+    reg [ MIN_WIDTH-1:0] lap_min;
+    reg [HOUR_WIDTH-1:0] lap_hour;
+
+    assign msec_lap_dsp = lap_msec;
+    assign sec_lap_dsp  = lap_sec;
+    assign min_lap_dsp  = lap_min;
+    assign hour_lap_dsp = lap_hour;
+
+    sw_time_counter #(
+        .BIT_WIDTH(HOUR_WIDTH),
+        .TIMES(24)
+    ) U_SW_HOUR_COUNTER (
+        .clk(clk),
+        .reset(reset),
+        .i_tick(w_tick_hour),
+        .mode(mode),
+        .run_stop(run_stop),
+        .clear(clear),
+        .time_count(hour),
+        .o_tick()
+    );
+
+    sw_time_counter #(
+        .BIT_WIDTH(MIN_WIDTH),
+        .TIMES(60)
+    ) U_SW_MIN_COUNTER (
+        .clk(clk),
+        .reset(reset),
+        .i_tick(w_tick_min),
+        .mode(mode),
+        .run_stop(run_stop),
+        .clear(clear),
+        .time_count(min),
+        .o_tick(w_tick_hour)
+    );
+
+    sw_time_counter #(
+        .BIT_WIDTH(SEC_WIDTH),
+        .TIMES(60)
+    ) U_SW_SEC_COUNTER (
+        .clk(clk),
+        .reset(reset),
+        .i_tick(w_tick_sec),
+        .mode(mode),
+        .run_stop(run_stop),
+        .clear(clear),
+        .time_count(sec),
+        .o_tick(w_tick_min)
+    );
+
+    sw_time_counter #(
+        .BIT_WIDTH(MSEC_WIDTH),
+        .TIMES(100)
+    ) U_SW_MSEC_COUNTER (
+        .clk(clk),
+        .reset(reset),
+        .i_tick(w_tick_msec),
+        .mode(mode),
+        .run_stop(run_stop),
+        .clear(clear),
+        .time_count(msec),
+        .o_tick(w_tick_sec)
+    );
+
+    tick_gen_100hz U_TICK_GEN_100HZ (
+        .clk(clk),
+        .reset(reset),
+        .o_tick(w_tick_msec)
+    );
+
+    // laptime copy SL
+    always @(posedge clk, posedge reset) begin
+        if (reset | clear) begin
+            lap_msec &lt;= 0;
+            lap_sec  &lt;= 0;
+            lap_min  &lt;= 0;
+            lap_hour &lt;= 0;
+        end else if (option) begin
+            lap_msec &lt;= msec;
+            lap_sec  &lt;= sec;
+            lap_min  &lt;= min;
+            lap_hour &lt;= hour;
+        end
+    end
+
+endmodule
+
+module tick_gen_100hz (
+    input clk,
+    input reset,
+    output reg o_tick
+);
+
+    parameter F_COUNT = 1_000_000;
+    reg [$clog2(F_COUNT)-1:0] tick_counter_reg;
+
+    always @(posedge clk, posedge reset) begin
+        if (reset) begin
+            o_tick &lt;= 1&#x27;b0;
+            tick_counter_reg &lt;= 1&#x27;b0;
+        end else begin
+            tick_counter_reg &lt;= tick_counter_reg + 1;
+            if (tick_counter_reg == F_COUNT - 1) begin
+                tick_counter_reg &lt;= 1&#x27;b0;
+                o_tick &lt;= 1&#x27;b1;
+            end else o_tick &lt;= 1&#x27;b0;
+        end
+    end
+
+endmodule
+
+module sw_time_counter #(  // 기능 구현 모듈
+    parameter BIT_WIDTH = 7,
+    TIMES = 100
+) (
+    input clk,
+    input reset,
+    input i_tick,
+    input mode,
+    input run_stop,
+    input clear,
+    output [BIT_WIDTH-1:0] time_count,
+    output reg o_tick
+);
+
+    reg [$clog2(TIMES)-1:0] counter_reg;
+    assign time_count = counter_reg;
+
+    always @(posedge clk, posedge reset) begin
+        if (reset | clear) begin
+            counter_reg &lt;= 0;
+            o_tick &lt;= 1&#x27;b0;
+        end else begin
+            if (i_tick &amp; run_stop) begin
+                if (!mode) begin
+                    counter_reg &lt;= counter_reg + 1;
+                    if (counter_reg == (TIMES - 1)) begin
+                        counter_reg &lt;= 0;
+                        o_tick &lt;= 1&#x27;b1;
+                    end
+                end else begin
+                    counter_reg &lt;= counter_reg - 1;
+                    if (counter_reg == 0) begin
+                        counter_reg &lt;= (TIMES - 1);
+                        o_tick &lt;= 1&#x27;b1;
+                    end
+                end
+            end else begin
+                o_tick &lt;= 1&#x27;b0;  // 10ns delay 존재
+            end
+        end
+    end
+
+endmodule
+</code></pre></article><article class="file" id="f12"><h3>sensor_watch_uart_fifo/imports/top_module_uart_watch.v<span>134줄</span></h3><pre><code>`timescale 1ns / 1ps
+
+module top_module_uart_watch(
+    input clk,
+    input reset,
+    input rx,
+    input  btn_U,
+    input  btn_L,
+    input  btn_R,
+    input  btn_D,
+    input  [1:0] sw,
+    output [3:0] FND_com,
+    output [7:0] FND_data,
+    output [1:0] led,
+    output tx
+    //output [7:0] rx_data,
+    //output rx_done
+    );
+
+    wire [3:0] w_watch_fnd_com, w_stopwatch_fnd_com;
+    wire [7:0] w_watch_fnd_data, w_stopwatch_fnd_data;
+    wire [1:0] w_watch_led, w_stopwatch_led;
+    wire [7:0] w_rx_data;
+
+    // done signal
+    wire w_rx_done;
+    // ascii rx signal 
+    wire w_rx_sig_stw_btn_U, w_rx_sig_stw_btn_D,
+         w_rx_sig_stw_btn_L1, w_rx_sig_stw_btn_L2,
+         w_rx_sig_stw_btn_R, w_rx_sig_wtc_btn_U,
+         w_rx_sig_wtc_btn_D, w_rx_sig_wtc_btn_L,
+         w_rx_sig_wtc_btn_R;
+    // btn stopwatch signal
+    wire w_stopwatch_reset, w_stopwatch_btn_U, w_stopwatch_btn_L,
+         w_stopwatch_btn_R, w_stopwatch_btn_D;
+    // btn watch signal
+    wire w_watch_reset, w_watch_btn_U, w_watch_btn_L,
+         w_watch_btn_R, w_watch_btn_D;
+
+    //assign rx_data = w_rx_data;
+    //assign rx_done = w_rx_done;
+
+    uart_loop_back U_UART_LB(
+    .clk(clk),
+    .reset(reset),
+    .rx(rx),
+    .tx(tx),
+    .rx_data(w_rx_data),
+    .rx_done(w_rx_done)
+    );
+
+    ascii_decoder U_ASCII_DECODER (
+    .i_ascii(w_rx_data),
+    .i_rx_done(w_rx_done),
+    .o_sig_stw_btn_U(w_rx_sig_stw_btn_U),
+    .o_sig_stw_btn_D(w_rx_sig_stw_btn_D),
+    .o_sig_stw_btn_L1(w_rx_sig_stw_btn_L1),
+    .o_sig_stw_btn_L2(w_rx_sig_stw_btn_L2),
+    .o_sig_stw_btn_R(w_rx_sig_stw_btn_R),
+    .o_sig_wtc_btn_U(w_rx_sig_wtc_btn_U),
+    .o_sig_wtc_btn_D(w_rx_sig_wtc_btn_D),
+    .o_sig_wtc_btn_L(w_rx_sig_wtc_btn_L),
+    .o_sig_wtc_btn_R(w_rx_sig_wtc_btn_R)
+    );
+
+    system_signal_blocker U_SYSTEM_SIGNAL_BLOCKER (
+        .system_mode(sw[1]),
+        .i_reset(reset),
+        .i_btn_U(btn_U),
+        .i_btn_L(btn_L),
+        .i_btn_R(btn_R),
+        .i_btn_D(btn_D),
+        .o_stopwatch_reset(w_stopwatch_reset),
+        .o_stopwatch_btn_U(w_stopwatch_btn_U),
+        .o_stopwatch_btn_L(w_stopwatch_btn_L),
+        .o_stopwatch_btn_R(w_stopwatch_btn_R),
+        .o_stopwatch_btn_D(w_stopwatch_btn_D),
+        .o_watch_reset(w_watch_reset),
+        .o_watch_btn_U(w_watch_btn_U),
+        .o_watch_btn_L(w_watch_btn_L),
+        .o_watch_btn_R(w_watch_btn_R),
+        .o_watch_btn_D(w_watch_btn_D)
+    );
+
+    top_stopwatch U_STOPWATCH (
+        .clk(clk),
+        .reset(w_stopwatch_reset),
+        .btn_U(w_stopwatch_btn_U),
+        .btn_L(w_stopwatch_btn_L),
+        .btn_R(w_stopwatch_btn_R),
+        .btn_D(w_stopwatch_btn_D),
+        .ascii_U(w_rx_sig_stw_btn_U),
+        .ascii_D(w_rx_sig_stw_btn_D),
+        .ascii_L1(w_rx_sig_stw_btn_L1),
+        .ascii_L2(w_rx_sig_stw_btn_L2),
+        .ascii_R(w_rx_sig_stw_btn_R),
+        .display_mode(sw[0]),
+        .FND_com(w_stopwatch_fnd_com),
+        .FND_data(w_stopwatch_fnd_data),
+        .led(w_stopwatch_led)
+    );
+
+    top_watch U_WATCH (
+        .clk(clk),
+        .reset(w_watch_reset),
+        .btn_U(w_watch_btn_U),
+        .btn_L(w_watch_btn_L),
+        .btn_R(w_watch_btn_R),
+        .btn_D(w_watch_btn_D),
+        .ascii_U(w_rx_sig_wtc_btn_U),
+        .ascii_D(w_rx_sig_wtc_btn_D),
+        .ascii_L(w_rx_sig_wtc_btn_L),
+        .ascii_R(w_rx_sig_wtc_btn_R),
+        .display_mode(sw[0]),
+        .FND_com(w_watch_fnd_com),
+        .FND_data(w_watch_fnd_data),
+        .led(w_watch_led)
+    );
+
+    system_sw_display U_SYS_SW_DP (
+        .sel(sw[1]),
+        .i_watch_fnd_com(w_watch_fnd_com),
+        .i_watch_fnd_data(w_watch_fnd_data),
+        .i_watch_led(w_watch_led),
+        .i_stopwatch_fnd_com(w_stopwatch_fnd_com),
+        .i_stopwatch_fnd_data(w_stopwatch_fnd_data),
+        .i_stopwatch_led(w_stopwatch_led),
+        .o_fnd_com(FND_com),
+        .o_fnd_data(FND_data),
+        .o_led(led)
+    );
+
+endmodule
+</code></pre></article><article class="file" id="f13"><h3>sensor_watch_uart_fifo/imports/uart.v<span>375줄</span></h3><pre><code>`timescale 1ns / 1ps
+
+module uart_controller (
+    input clk,
+    input reset,
+    input tx_start,
+    input [7:0] tx_data,
+    input rx,
+    output [7:0] rx_data,
+    output tx_busy,
+    output tx_done,
+    output rx_done,
+    output tx
+);
+
+    wire w_baud_tick_16x;
+
+    uart_tx U_UART_TX (
+        .clk(clk),
+        .reset(reset),
+        .tx_start(tx_start),
+        .tx_data(tx_data),
+        .i_baud_tick(w_baud_tick_16x),
+        .tx(tx),
+        .tx_busy(tx_busy),
+        .tx_done(tx_done)
+    );
+
+    baud_tick_gen_16x U_BAUD_TICK_GEN_16X (
+        .clk(clk),
+        .reset(reset),
+        .o_baud_tick(w_baud_tick_16x)
+    );
+
+    uart_rx U_UART_RX (
+        .clk(clk),
+        .reset(reset),
+        .rx(rx),
+        .i_baud_tick(w_baud_tick_16x),
+        .rx_data(rx_data),
+        .rx_done(rx_done)
+    );
+
+endmodule
+
+module uart_rx (
+    input clk,
+    input reset,
+    input rx,
+    input i_baud_tick,
+    output [7:0] rx_data,
+    output rx_done
+);
+    localparam [1:0] IDLE = 2&#x27;d0, START = 2&#x27;d1, DATA = 2&#x27;d2, STOP = 2&#x27;d3;
+
+    reg [1:0] cur_state, nxt_state;
+    reg [3:0] tick_count_reg, tick_count_next;
+    reg [2:0] bit_count_reg, bit_count_next;
+    reg [7:0] data_reg, data_next;
+    // reg rx_done_reg; // CL Style Output
+    reg rx_done_reg, rx_done_next;  // SL Style Output
+
+    assign rx_done = rx_done_reg;
+    assign rx_data = data_reg;
+
+    always @(posedge clk, posedge reset) begin
+        if (reset) begin
+            cur_state &lt;= IDLE;
+            bit_count_reg &lt;= 2&#x27;d0;
+            data_reg &lt;= 4&#x27;h00;
+            tick_count_reg &lt;= 4&#x27;d0;
+            rx_done_reg &lt;= 1&#x27;b0;
+        end else begin
+            cur_state &lt;= nxt_state;
+            tick_count_reg &lt;= tick_count_next;
+            bit_count_reg &lt;= bit_count_next;
+            data_reg &lt;= data_next;
+            rx_done_reg &lt;= rx_done_next;
+        end
+    end
+
+    always @(*) begin
+        nxt_state = cur_state;
+        bit_count_next = bit_count_reg;
+        data_next = data_reg;
+        tick_count_next = tick_count_reg;
+        // rx_done_reg = 1&#x27;b0; // CL Style Output
+        rx_done_next = rx_done_reg;  // SL Style Output
+        case (cur_state)
+            IDLE: begin
+                // rx_done_reg = 1&#x27;b0; // CL Style Output
+                rx_done_next = 0;  // SL Style Output
+                bit_count_next  = 0;
+                if (i_baud_tick) begin
+                    if (!rx) begin
+                        if (tick_count_reg == 7) begin
+                            nxt_state = START;
+                            tick_count_next = 0;
+                        end else tick_count_next = tick_count_reg + 1;
+                    end else begin
+                        // data_next = 0;
+                        tick_count_next = 0;
+                    end
+                end
+            end
+            START: begin
+                if (i_baud_tick) begin
+                    if (tick_count_reg == 15) begin
+                        tick_count_next = 0;
+                        nxt_state = DATA;
+                    end else tick_count_next = tick_count_reg + 1;
+                end
+            end
+            DATA: begin
+                if (i_baud_tick) begin
+                    if (tick_count_reg == 0) begin
+                        // data_next = data_reg[bit_count_reg]; // bit indexing(PIPO)
+                        data_next = {
+                            rx, data_reg[7:1]
+                        };  // MSB -&gt; LSB right bit shifting(SIPO)
+                    end
+                    if (tick_count_reg == 15) begin
+                        tick_count_next = 0;
+                        if (bit_count_reg == 7) begin
+                            nxt_state = STOP;
+                        end
+                        bit_count_next = bit_count_reg + 1;
+                    end else tick_count_next = tick_count_reg + 1;
+                end
+            end
+            STOP: begin
+                if (i_baud_tick) begin
+                    
+                    // default rx STOP state
+                    // if (tick_count_reg == 7) begin
+                    //     // rx_done_reg = 1&#x27;b1; // CL Style Output
+                    //     rx_done_next = 1&#x27;b1;  // SL Style Output
+                    //     nxt_state = IDLE;
+                    // end else begin
+                    //     // rx_done_reg = 1&#x27;b0; // CL Style Output
+                    //     rx_done_next = 1&#x27;b0;  // SL Style Output
+                    //     tick_count_next = tick_count_reg + 1;
+                    // end
+
+                    // fixed rx STOP state
+                    rx_done_next = 1&#x27;b1;  // SL Style Output
+                    nxt_state = IDLE;
+                end
+            end
+        endcase
+    end
+
+endmodule
+
+module uart_tx (
+    input clk,
+    input reset,
+    input tx_start,
+    input [7:0] tx_data,
+    input i_baud_tick,
+    output tx,
+    output tx_busy,
+    output tx_done
+);
+
+    localparam [1:0] IDLE = 2&#x27;d0, START = 2&#x27;d1, DATA = 2&#x27;d2, STOP = 2&#x27;d3;
+
+    reg [1:0] cur_state, nxt_state;
+    reg [2:0] bit_count_reg, bit_count_next;
+    reg tx_reg, tx_next;
+    reg [7:0] data_reg, data_next;
+    reg tx_busy_reg, tx_done_reg, tx_busy_next, tx_done_next;
+    reg [3:0] tick_count_reg, tick_count_next;
+
+    assign tx   = tx_reg;
+    assign tx_busy = tx_busy_reg;
+    assign tx_done = tx_done_reg;
+
+    always @(posedge clk, posedge reset) begin
+        if (reset) begin
+            cur_state &lt;= IDLE;
+            bit_count_reg &lt;= 3&#x27;d0;
+            tx_reg &lt;= 1&#x27;b1;
+            data_reg &lt;= 8&#x27;h00;
+            tx_busy_reg &lt;= 1&#x27;b0;
+            tx_done_reg &lt;= 1&#x27;b0;
+            tick_count_reg &lt;= 4&#x27;h00;
+        end else begin
+            data_reg &lt;= data_next;
+            cur_state &lt;= nxt_state;
+            bit_count_reg &lt;= bit_count_next;
+            tx_reg &lt;= tx_next;
+            tx_busy_reg &lt;= tx_busy_next;
+            tx_done_reg &lt;= tx_done_next;
+            tick_count_reg &lt;= tick_count_next;
+        end
+    end
+
+    always @(*) begin
+        nxt_state = cur_state;
+        tx_next = tx_reg;
+        bit_count_next = bit_count_reg;
+        data_next = data_reg;
+        tx_busy_next = tx_busy_reg;
+        tx_done_next = tx_done_reg;
+        tick_count_next = tick_count_reg;
+        case (cur_state)
+            IDLE: begin
+                tx_next = 1&#x27;b1;
+                tx_busy_next = 1&#x27;b0;
+                tx_done_next = 1&#x27;b0;
+                tick_count_next = 4&#x27;h00;
+                if (tx_start) begin
+                    tx_busy_next = 1&#x27;b1;
+                    data_next = tx_data;
+                    nxt_state = START;
+                end
+            end
+            START: begin
+                tx_next = 1&#x27;b0;
+                bit_count_next = 3&#x27;d0;
+                if (i_baud_tick) begin
+                    if (tick_count_reg == 15) begin
+                        tick_count_next = 0;
+                        nxt_state = DATA;
+                    end else tick_count_next = tick_count_reg + 1;
+                end
+            end
+            DATA: begin
+                tx_next = data_reg[0];
+                if (i_baud_tick) begin
+                    if (tick_count_reg == 15) begin
+                        data_next = {1&#x27;b0, data_reg[7:1]};
+                        // data_next = data_reg &gt;&gt; 1;
+                        tick_count_next = 1&#x27;b0;
+                        if (bit_count_reg == 7) nxt_state = STOP;
+                        else begin
+                            nxt_state = DATA;
+                            bit_count_next = bit_count_reg + 1;
+                        end
+                    end else tick_count_next = tick_count_reg + 1;
+                end
+            end
+            STOP: begin
+                tx_next = 1&#x27;b1;
+                if (i_baud_tick) begin
+                    if (tick_count_reg == 15) begin
+                        tick_count_next = 0;
+                        nxt_state = IDLE;
+                        tx_busy_next = 1&#x27;b0;
+                        tx_done_next = 1&#x27;b1;  // done tick
+                    end else tick_count_next = tick_count_reg + 1;
+                end
+            end
+        endcase
+    end
+
+endmodule
+
+// my version
+module my_baud_tick_gen_seq (  // 9600bps baud tick gen
+    input clk,
+    input reset,
+    output reg o_baud_tick
+);
+
+    parameter BAUD_CNTR = 100_000_000 / 9_600;
+
+    reg [$clog2(BAUD_CNTR-1):0] baud_count;
+
+    always @(posedge clk, posedge reset) begin
+        if (reset) begin
+            o_baud_tick &lt;= 1&#x27;b0;
+            baud_count  &lt;= 0;
+        end else begin
+            baud_count &lt;= baud_count + 1;
+            if (baud_count == BAUD_CNTR - 1) begin
+                o_baud_tick &lt;= 1&#x27;b1;
+                baud_count  &lt;= 0;
+            end else begin
+                o_baud_tick &lt;= 1&#x27;b0;  // 1 clock tick delay
+            end
+        end
+    end
+
+endmodule
+
+module my_baud_tick_gen_cmb (  // 9600bps baud tick gen
+    input  clk,
+    input  reset,
+    output o_baud_tick
+);
+
+    parameter BAUD_CNTR = 100_000_000 / 9_600;
+
+    reg [$clog2(BAUD_CNTR-1):0] baud_tick;
+    assign o_baud_tick = (baud_tick == BAUD_CNTR - 1) ? 1&#x27;b1 : 1&#x27;b0;
+
+    always @(posedge clk, posedge reset) begin
+        if (reset) begin
+            baud_tick &lt;= 0;
+        end else begin
+            baud_tick &lt;= baud_tick + 1;
+            if (baud_tick == BAUD_CNTR - 1) begin
+                baud_tick &lt;= 0;
+            end
+        end
+    end
+
+endmodule
+
+// use version
+module baud_tick_gen (  // 9600bps baud tick gen
+    input  clk,
+    input  reset,
+    output o_baud_tick
+);
+    // tick count = input_freq / out_tick_freq
+    parameter F_COUNT = 100_000_000 / 9_600;
+
+    reg  [$clog2(F_COUNT-1):0] count_reg;
+    wire [$clog2(F_COUNT-1):0] count_next;
+
+    // count_reg SL
+    always @(posedge clk, posedge reset) begin
+        if (reset) begin
+            count_reg &lt;= 0;
+        end else begin
+            count_reg &lt;= count_next;
+        end
+    end
+
+    // next CL
+    assign count_next  = (count_reg == (F_COUNT - 1)) ? 0 : count_reg + 1;
+
+    // output CL
+    assign o_baud_tick = (count_reg == (F_COUNT - 1)) ? 1 : 0;
+
+    // always CL = 2 reg type needed
+    // always @(*) begin
+    //     count_next = count_reg;
+    //     if (count_reg == F_COUNT - 1) count_next = 0;
+    //     else count_next = count_reg + 1;
+    // end
+
+endmodule
+
+module baud_tick_gen_16x (  // 9600bps baud tick gen
+    input  clk,
+    input  reset,
+    output o_baud_tick
+);
+    // tick count = input_freq / out_tick_freq
+    parameter F_COUNT = 100_000_000 / (9_600 * 16);
+
+    reg  [$clog2(F_COUNT-1):0] count_reg;
+    wire [$clog2(F_COUNT-1):0] count_next;
+
+    // count_reg SL
+    always @(posedge clk, posedge reset) begin
+        if (reset) begin
+            count_reg &lt;= 0;
+        end else begin
+            count_reg &lt;= count_next;
+        end
+    end
+
+    // next CL
+    assign count_next  = (count_reg == (F_COUNT - 1)) ? 0 : count_reg + 1;
+
+    // output CL
+    assign o_baud_tick = (count_reg == (F_COUNT - 1)) ? 1 : 0;
+
+endmodule
+</code></pre></article><article class="file" id="f14"><h3>sensor_watch_uart_fifo/imports/uart_fifo_lb.v<span>64줄</span></h3><pre><code>`timescale 1ns / 1ps
+
+module uart_fifo_lb (
+    input clk,
+    input reset,
+    input rx,
+    output tx
+);
+
+    wire w_baud_tick_16x, w_rx_done,
+         w_fifo_tx_full, w_rx_empty,
+         w_tx_busy, w_fifo_tx_empty;
+    wire [7:0] w_rx_data, w_fifo_lb_data, w_tx_data;
+
+    uart_rx U_UART_RX (
+        .clk(clk),
+        .reset(reset),
+        .rx(rx),
+        .i_baud_tick(w_baud_tick_16x),
+        .rx_data(w_rx_data),
+        .rx_done(w_rx_done)
+    );
+
+    fifo U_FIFO_RX (
+        .clk  (clk),
+        .reset(reset),
+        .push (w_rx_done),
+        .pop  (~w_fifo_tx_full),
+        .wdata(w_rx_data),
+        .rdata(w_fifo_lb_data),
+        .full (),
+        .empty(w_rx_empty)
+    );
+
+    fifo U_FIFO_TX (
+        .clk  (clk),
+        .reset(reset),
+        .push (~w_rx_empty),
+        .pop  (~w_tx_busy),
+        .wdata(w_fifo_lb_data),
+        .rdata(w_tx_data),
+        .full (w_fifo_tx_full),
+        .empty(w_fifo_tx_empty)
+    );
+
+    uart_tx U_UART_TX (
+        .clk(clk),
+        .reset(reset),
+        .tx_start(~w_fifo_tx_empty),
+        .tx_data(w_tx_data),
+        .i_baud_tick(w_baud_tick_16x),
+        .tx(tx),
+        .tx_busy(w_tx_busy),
+        .tx_done()
+    );
+
+    baud_tick_gen_16x U_BAUD_TICK_GEN_16X (
+        .clk(clk),
+        .reset(reset),
+        .o_baud_tick(w_baud_tick_16x)
+    );
+
+endmodule
+</code></pre></article><article class="file" id="f15"><h3>sensor_watch_uart_fifo/imports/uart_loop_back.v<span>45줄</span></h3><pre><code>`timescale 1ns / 1ps
+
+module uart_loop_back(
+    input clk,
+    input reset,
+    input rx,
+    output tx,
+    output [7:0] rx_data,
+    output rx_done
+    );
+
+    wire w_baud_tick_16x, w_rx_done;
+    wire [7:0] w_rx_data;
+
+    assign rx_data = w_rx_data;
+    assign rx_done = w_rx_done;
+
+    uart_tx U_UART_TX (
+        .clk(clk),
+        .reset(reset),
+        .tx_start(w_rx_done),
+        .tx_data(w_rx_data),
+        .i_baud_tick(w_baud_tick_16x),
+        .tx(tx),
+        .tx_busy(),
+        .tx_done()
+    );
+
+    baud_tick_gen_16x U_BAUD_TICK_GEN_16X (
+        .clk(clk),
+        .reset(reset),
+        .o_baud_tick(w_baud_tick_16x)
+    );
+
+    uart_rx U_UART_RX (
+        .clk(clk),
+        .reset(reset),
+        .rx(rx),
+        .i_baud_tick(w_baud_tick_16x),
+        .rx_data(w_rx_data),
+        .rx_done(w_rx_done)
+    );
+
+endmodule
+</code></pre></article><article class="file" id="f16"><h3>sensor_watch_uart_fifo/imports/watch.v<span>308줄</span></h3><pre><code>`timescale 1ns / 1ps
+
+module top_watch #(
+    parameter MSEC_WIDTH = 7,
+    SEC_WIDTH = 6,
+    MIN_WIDTH = 6,
+    HOUR_WIDTH = 5
+) (
+    input clk,
+    input reset,  // btn_C
+    input btn_U,  // min_up
+    input btn_L,  // hour_up
+    input btn_R,  // sec_up
+    input btn_D,  // set_mode
+    input ascii_U, // min_up
+    input ascii_D, // set_mode
+    input ascii_L, // hour_up
+    input ascii_R, // sec_up
+    input display_mode,
+    output [3:0] FND_com,
+    output [7:0] FND_data,
+    output [1:0] led  // indicator
+);
+
+    wire w_hour_up, w_min_up, w_sec_up, w_set_mode, w_set_confirm_sig;
+    wire [13:0] w_counter;
+    wire w_debounced_hour_up, w_debounced_min_up;
+    wire w_debounced_sec_up, w_debounced_set_mode;
+
+    // normal time
+    wire [MSEC_WIDTH-1:0] w_msec;
+    wire [ SEC_WIDTH-1:0] w_sec;
+    wire [ MIN_WIDTH-1:0] w_min;
+    wire [HOUR_WIDTH-1:0] w_hour;
+    // set mode time
+    wire [MSEC_WIDTH-1:0] w_mode_msec;
+    wire [ SEC_WIDTH-1:0] w_mode_sec;
+    wire [ MIN_WIDTH-1:0] w_mode_min;
+    wire [HOUR_WIDTH-1:0] w_mode_hour;
+    // disp time
+    wire [MSEC_WIDTH-1:0] w_disp_msec;
+    wire [ SEC_WIDTH-1:0] w_disp_sec;
+    wire [ MIN_WIDTH-1:0] w_disp_min;
+    wire [HOUR_WIDTH-1:0] w_disp_hour;
+
+    assign w_disp_msec = w_set_mode ? w_mode_msec : w_msec;
+    assign w_disp_sec = w_set_mode ? w_mode_sec : w_sec;
+    assign w_disp_min = w_set_mode ? w_mode_min : w_min;
+    assign w_disp_hour = w_set_mode ? w_mode_hour : w_hour;
+
+    assign led = 2&#x27;b10;
+
+    // Each button is sampled every 1 ms and accepted after eight consecutive samples.
+    btn_debounce U_BTN_DEBOUNCE_HOUR_UP (
+        .clk  (clk),
+        .reset(reset),
+        .i_btn(btn_L),
+        .o_btn(w_debounced_hour_up)
+    );
+
+    btn_debounce U_BTN_DEBOUNCE_MIN_UP (
+        .clk  (clk),
+        .reset(reset),
+        .i_btn(btn_U),
+        .o_btn(w_debounced_min_up)
+    );
+
+    btn_debounce U_BTN_DEBOUNCE_SEC_UP (
+        .clk  (clk),
+        .reset(reset),
+        .i_btn(btn_R),
+        .o_btn(w_debounced_sec_up)
+    );
+
+    btn_debounce U_BTN_DEBOUNCE_SET_MODE (
+        .clk  (clk),
+        .reset(reset),
+        .i_btn(btn_D),
+        .o_btn(w_debounced_set_mode)
+    );
+
+    watch_control_unit U_WATCH_CONTROL_UNIT (
+        .clk(clk),
+        .reset(reset),
+        .i_hour_up(w_debounced_hour_up),  // btn_L
+        .i_sec_up(w_debounced_sec_up),  // btn_R
+        .i_min_up(w_debounced_min_up),  // btn_U
+        .i_set_mode(w_debounced_set_mode),  // btn_D
+        .i_ascii_hour_up(ascii_L), 
+        .i_ascii_sec_up(ascii_R),  
+        .i_ascii_min_up(ascii_U),  
+        .i_ascii_set_mode(ascii_D),
+        .o_hour_up(w_hour_up),
+        .o_sec_up(w_sec_up),
+        .o_min_up(w_min_up),
+        .o_set_mode(w_set_mode),
+        .o_set_confirm_sig(w_set_confirm_sig)
+    );
+
+    watch_datapath U_WATCH_DTP (
+        .clk(clk),
+        .reset(reset),
+        .hour_up(w_hour_up),
+        .min_up(w_min_up),
+        .sec_up(w_sec_up),
+        .set_mode_btn(w_debounced_set_mode),
+        .set_mode_ascii(ascii_D),
+        .set_mode(w_set_mode),
+        .set_confirm(w_set_confirm_sig),
+        .msec(w_msec),
+        .sec(w_sec),
+        .min(w_min),
+        .hour(w_hour),
+        .msec_set_dsp(w_mode_msec),
+        .sec_set_dsp(w_mode_sec),
+        .min_set_dsp(w_mode_min),
+        .hour_set_dsp(w_mode_hour)
+    );
+
+    FND_Controller U_FND_CNTL (
+        .clk(clk),
+        .reset(reset),
+        .msec(w_disp_msec),
+        .sec(w_disp_sec),
+        .min(w_disp_min),
+        .hour(w_disp_hour),
+        .display_mode(display_mode),
+        .FND_com(FND_com),
+        .FND_data(FND_data)
+    );
+
+endmodule
+
+module watch_datapath #(
+    parameter MSEC_WIDTH = 7,
+    SEC_WIDTH = 6,
+    MIN_WIDTH = 6,
+    HOUR_WIDTH = 5
+) (
+    input clk,
+    input reset,
+    input hour_up,
+    input min_up,
+    input sec_up,
+    input set_mode_btn,
+    input set_mode_ascii,
+    input set_mode,
+    input set_confirm,
+    // normal time
+    output [MSEC_WIDTH-1:0] msec,
+    output [SEC_WIDTH-1:0] sec,
+    output [MIN_WIDTH-1:0] min,
+    output [HOUR_WIDTH-1:0] hour,
+    // set time
+    output [MSEC_WIDTH-1:0] msec_set_dsp,
+    output [SEC_WIDTH-1:0] sec_set_dsp,
+    output [MIN_WIDTH-1:0] min_set_dsp,
+    output [HOUR_WIDTH-1:0] hour_set_dsp
+);
+
+    wire w_tick_msec, w_tick_sec, w_tick_min, w_tick_hour;
+
+    // real time register
+    wire [MSEC_WIDTH-1:0] w_msec;
+    wire [ SEC_WIDTH-1:0] w_sec;
+    wire [ MIN_WIDTH-1:0] w_min;
+    wire [HOUR_WIDTH-1:0] w_hour;
+
+    // set time register
+    reg  [MSEC_WIDTH-1:0] set_msec;
+    reg  [ SEC_WIDTH-1:0] set_sec;
+    reg  [ MIN_WIDTH-1:0] set_min;
+    reg  [HOUR_WIDTH-1:0] set_hour;
+
+    assign msec_set_dsp = set_msec;
+    assign sec_set_dsp = set_sec;
+    assign min_set_dsp = set_min;
+    assign hour_set_dsp = set_hour;
+
+    assign msec = w_msec;
+    assign sec = w_sec;
+    assign min = w_min;
+    assign hour = w_hour;
+
+    watch_time_counter #(
+        .BIT_WIDTH(HOUR_WIDTH),
+        .TIMES(24)
+    ) U_WATCH_HOUR_COUNTER (
+        .clk(clk),
+        .reset(reset),
+        .i_tick(w_tick_hour),
+        .load(set_confirm),
+        .load_value(set_hour),
+        .time_count(w_hour),
+        .o_tick()
+    );
+
+    watch_time_counter #(
+        .BIT_WIDTH(MIN_WIDTH),
+        .TIMES(60)
+    ) U_WATCH_MIN_COUNTER (
+        .clk(clk),
+        .reset(reset),
+        .i_tick(w_tick_min),
+        .load(set_confirm),
+        .load_value(set_min),
+        .time_count(w_min),
+        .o_tick(w_tick_hour)
+    );
+
+    watch_time_counter #(
+        .BIT_WIDTH(SEC_WIDTH),
+        .TIMES(60)
+    ) U_WATCH_SEC_COUNTER (
+        .clk(clk),
+        .reset(reset),
+        .i_tick(w_tick_sec),
+        .load(set_confirm),
+        .load_value(set_sec),
+        .time_count(w_sec),
+        .o_tick(w_tick_min)
+    );
+
+    watch_time_counter #(
+        .BIT_WIDTH(MSEC_WIDTH),
+        .TIMES(100)
+    ) U_WATCH_MSEC_COUNTER (
+        .clk(clk),
+        .reset(reset),
+        .i_tick(w_tick_msec),
+        .load(set_confirm),
+        .load_value(set_msec),
+        .time_count(w_msec),
+        .o_tick(w_tick_sec)
+    );
+
+    tick_gen_100hz U_TICK_GEN_100HZ (
+        .clk(clk),
+        .reset(reset),
+        .o_tick(w_tick_msec)
+    );
+
+    // set time SL
+    always @(posedge clk, posedge reset) begin
+        if (reset) begin
+            set_msec &lt;= 0;
+            set_sec  &lt;= 0;
+            set_min  &lt;= 0;
+            set_hour &lt;= 5&#x27;d12;
+        end else if (set_mode &amp;&amp; (set_mode_btn||set_mode_ascii)) begin
+            set_msec &lt;= 0;
+            set_sec  &lt;= 0;
+            set_min  &lt;= 0;
+            set_hour &lt;= 5&#x27;d12;
+        end else begin
+            if (hour_up) begin
+                set_hour &lt;= set_hour + 1;
+                if (set_hour == 23) set_hour &lt;= 0;
+            end else if (min_up) begin
+                set_min &lt;= set_min + 1;
+                if (set_min == 59) set_min &lt;= 0;
+            end else if (sec_up) begin
+                set_sec &lt;= set_sec + 1;
+                if (set_sec == 59) set_sec &lt;= 0;
+            end else set_msec &lt;= 0;
+        end
+    end
+
+endmodule
+
+module watch_time_counter #(
+    parameter BIT_WIDTH = 7,
+    TIMES = 100
+) (
+    input clk,
+    input reset,
+    input i_tick,
+    input load,
+    input [BIT_WIDTH-1:0] load_value,
+    output [BIT_WIDTH-1:0] time_count,
+    output reg o_tick
+);
+    reg [$clog2(TIMES)-1:0] counter_reg;
+    assign time_count = counter_reg;
+
+    always @(posedge clk, posedge reset) begin
+        if (reset) begin
+            o_tick &lt;= 1&#x27;b0;
+            if (TIMES == 24) counter_reg &lt;= 5&#x27;d12;
+            else counter_reg &lt;= 0;
+        end else if (load) begin
+            counter_reg &lt;= load_value;
+            o_tick &lt;= 1&#x27;b0;
+        end else begin
+            if (i_tick) begin
+                counter_reg &lt;= counter_reg + 1;
+                if (counter_reg == (TIMES - 1)) begin
+                    counter_reg &lt;= 0;
+                    o_tick &lt;= 1&#x27;b1;
+                end
+            end else begin
+                o_tick &lt;= 1&#x27;b0;  // 10ns delay 존재
+            end
+        end
+    end
+
+endmodule
+</code></pre></article><article class="file" id="f17"><h3>sensor_watch_uart_fifo/imports/watch_stwatch_top_module.v<span>139줄</span></h3><pre><code>`timescale 1ns / 1ps
+
+module watch_stwatch_top_module(
+    input  clk,
+    input  reset,
+    input  btn_U,
+    input  btn_L,
+    input  btn_R,
+    input  btn_D,
+    input  [1:0] sw,
+    output [3:0] FND_com,
+    output [7:0] FND_data,
+    output [1:0] led  // 10 : watch / 01 : stopwatch
+    );
+
+    wire [3:0] w_watch_fnd_com, w_stopwatch_fnd_com;
+    wire [7:0] w_watch_fnd_data, w_stopwatch_fnd_data;
+    wire [1:0] w_watch_led, w_stopwatch_led;
+
+    wire w_stopwatch_reset;
+    wire w_stopwatch_btn_U, w_stopwatch_btn_L;
+    wire w_stopwatch_btn_R, w_stopwatch_btn_D;
+    wire w_watch_reset;
+    wire w_watch_btn_U, w_watch_btn_L;
+    wire w_watch_btn_R, w_watch_btn_D;
+
+    system_signal_blocker U_SYSTEM_SIGNAL_BLOCKER (
+        .system_mode(sw[1]),
+        .i_reset(reset),
+        .i_btn_U(btn_U),
+        .i_btn_L(btn_L),
+        .i_btn_R(btn_R),
+        .i_btn_D(btn_D),
+        .o_stopwatch_reset(w_stopwatch_reset),
+        .o_stopwatch_btn_U(w_stopwatch_btn_U),
+        .o_stopwatch_btn_L(w_stopwatch_btn_L),
+        .o_stopwatch_btn_R(w_stopwatch_btn_R),
+        .o_stopwatch_btn_D(w_stopwatch_btn_D),
+        .o_watch_reset(w_watch_reset),
+        .o_watch_btn_U(w_watch_btn_U),
+        .o_watch_btn_L(w_watch_btn_L),
+        .o_watch_btn_R(w_watch_btn_R),
+        .o_watch_btn_D(w_watch_btn_D)
+    );
+
+    top_stopwatch U_STOPWATCH (
+        .clk(clk),
+        .reset(w_stopwatch_reset),
+        .btn_U(w_stopwatch_btn_U),
+        .btn_L(w_stopwatch_btn_L),
+        .btn_R(w_stopwatch_btn_R),
+        .btn_D(w_stopwatch_btn_D),
+        .display_mode(sw[0]),
+        .FND_com(w_stopwatch_fnd_com),
+        .FND_data(w_stopwatch_fnd_data),
+        .led(w_stopwatch_led)
+    );
+
+    top_watch U_WATCH (
+        .clk(clk),
+        .reset(w_watch_reset),
+        .btn_U(w_watch_btn_U),
+        .btn_L(w_watch_btn_L),
+        .btn_R(w_watch_btn_R),
+        .btn_D(w_watch_btn_D),
+        .display_mode(sw[0]),
+        .FND_com(w_watch_fnd_com),
+        .FND_data(w_watch_fnd_data),
+        .led(w_watch_led)
+    );
+
+    system_sw_display U_SYS_SW_DP (
+    .sel(sw[1]),
+    .i_watch_fnd_com(w_watch_fnd_com),
+    .i_watch_fnd_data(w_watch_fnd_data),
+    .i_watch_led(w_watch_led),
+    .i_stopwatch_fnd_com(w_stopwatch_fnd_com),
+    .i_stopwatch_fnd_data(w_stopwatch_fnd_data),
+    .i_stopwatch_led(w_stopwatch_led),
+    .o_fnd_com(FND_com),
+    .o_fnd_data(FND_data),
+    .o_led(led)
+    );
+    
+endmodule
+
+module system_signal_blocker (
+    input system_mode,  // 0: stopwatch, 1: watch
+    input i_reset,
+    input i_btn_U,
+    input i_btn_L,
+    input i_btn_R,
+    input i_btn_D,
+    output o_stopwatch_reset,
+    output o_stopwatch_btn_U,
+    output o_stopwatch_btn_L,
+    output o_stopwatch_btn_R,
+    output o_stopwatch_btn_D,
+    output o_watch_reset,
+    output o_watch_btn_U,
+    output o_watch_btn_L,
+    output o_watch_btn_R,
+    output o_watch_btn_D
+);
+
+    assign o_stopwatch_reset = !system_mode ? i_reset : 1&#x27;b0;
+    assign o_stopwatch_btn_U = !system_mode ? i_btn_U : 1&#x27;b0;
+    assign o_stopwatch_btn_L = !system_mode ? i_btn_L : 1&#x27;b0;
+    assign o_stopwatch_btn_R = !system_mode ? i_btn_R : 1&#x27;b0;
+    assign o_stopwatch_btn_D = !system_mode ? i_btn_D : 1&#x27;b0;
+
+    assign o_watch_reset = system_mode ? i_reset : 1&#x27;b0;
+    assign o_watch_btn_U = system_mode ? i_btn_U : 1&#x27;b0;
+    assign o_watch_btn_L = system_mode ? i_btn_L : 1&#x27;b0;
+    assign o_watch_btn_R = system_mode ? i_btn_R : 1&#x27;b0;
+    assign o_watch_btn_D = system_mode ? i_btn_D : 1&#x27;b0;
+
+endmodule
+
+module system_sw_display (
+    input sel,
+    input [3:0]i_watch_fnd_com,
+    input [7:0]i_watch_fnd_data,
+    input [1:0]i_watch_led,
+    input [3:0]i_stopwatch_fnd_com,
+    input [7:0]i_stopwatch_fnd_data,
+    input [1:0]i_stopwatch_led,
+    output [3:0]o_fnd_com,
+    output [7:0]o_fnd_data,
+    output [1:0]o_led
+
+);
+
+    assign o_fnd_com = (sel) ? i_watch_fnd_com:i_stopwatch_fnd_com;
+    assign o_fnd_data = (sel) ? i_watch_fnd_data:i_stopwatch_fnd_data;
+    assign o_led = (sel) ? i_watch_led:i_stopwatch_led;
+    
+endmodule
+</code></pre></article></div></div></section>
+</main>
+<footer id="contact"><div class="wrap"><div class="mail"><span>jdh3575@naver.com</span><a class="btn solid" href="mailto:jdh3575@naver.com">메일 보내기</a></div><p class="small">© 2026 정도헌</p></div></footer>
+</body>
+</html>

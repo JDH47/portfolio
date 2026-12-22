@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>정도헌 포트폴리오</title>
+<meta name="claude:search" content="반도체 설계·검증·임베디드 분야 취업용 개인 포트폴리오 웹사이트. 첫 화면에 칩 내부를 찍은 다이 사진처럼 색 블록으로 나눈 배치도가 있고, 블록 하나가 프로젝트 하나라서 누르면 해당 프로젝트 설명으로 이동합니다. 짙은 남보라 바탕에 보라, 청록, 주황, 자홍 블록과 금색 패드로 꾸민, 실제 Floorplan 화면도 들어간 어두운 테마입니다.">
+<meta name="description" content="RTL 설계, UVM 검증, STM32 펌웨어 프로젝트를 정리한 정도헌의 포트폴리오">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#17152f;--bg2:#1f1c3d;--panel:#26234a;--line:#3a3670;
+  --ink:#f3f1ff;--mute:#b9b4e0;--pad:#d4b25a;
+  --rtl:#7b68e0;--uvm:#2fae9f;--fw:#d9893a;--ai:#b5508f;--pd:#c9a13b;--misc:#3b3866;
+  --sans:'Space Grotesk','IBM Plex Sans KR',system-ui,sans-serif;
+  --kr:'IBM Plex Sans KR',system-ui,sans-serif;
+  --mono:'IBM Plex Mono',ui-monospace,monospace;
+}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px;scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 var(--kr);overflow-x:clip;word-break:keep-all}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--pad);outline-offset:3px;border-radius:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 clamp(16px,4vw,40px)}
+h1,h2,h3{font-family:var(--sans);line-height:1.12;margin:0;letter-spacing:-0.01em}
+h2{font-size:clamp(28px,3.6vw,40px);font-weight:700}
+p{margin:0}
+
+header{position:relative;z-index:5;background:rgba(23,21,47,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+@media (min-width:900px){header{position:sticky;top:0}}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:64px}
+.bar strong{font-family:var(--sans);font-size:18px;font-weight:700;display:flex;align-items:center;gap:10px}
+.bar strong i{width:14px;height:14px;background:var(--pad);border-radius:2px}
+nav{display:flex;gap:2px;overflow-x:auto}
+nav a{flex:none;text-decoration:none;font-size:15px;padding:10px 12px;border-radius:6px;color:var(--mute)}
+nav a:hover{color:var(--ink);background:var(--panel)}
+@media (max-width:600px){nav a{font-size:14px;padding:8px 7px}.bar strong{font-size:16px}}
+
+/* hero */
+.hero{padding:clamp(36px,6vw,80px) 0 clamp(48px,6vw,80px);background:radial-gradient(ellipse at 75% 40%,#2a2660 0%,var(--bg) 60%)}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:clamp(32px,5vw,64px);align-items:center}
+@media (max-width:900px){.hero .wrap{grid-template-columns:minmax(0,1fr)}}
+.lead{display:grid;gap:18px}
+.lead .who{color:var(--mute);font-size:17px}
+.lead h1{font-size:clamp(34px,4.6vw,52px);font-weight:700;line-height:1.1}
+.lead .sub{color:var(--mute);font-size:17px;max-width:56ch}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px}
+.btn{display:inline-flex;align-items:center;min-height:46px;padding:0 20px;border-radius:8px;font-weight:600;font-size:15px;text-decoration:none;border:1.5px solid var(--line);background:none;color:inherit;font-family:inherit;cursor:pointer}
+.btn.solid{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn:hover{border-color:var(--mute)}
+.btn.solid:hover{background:#dcd8ff}
+.legend{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:14px;color:var(--mute);margin-top:4px}
+.legend span{display:inline-flex;align-items:center;gap:7px}
+.legend i{width:12px;height:12px;border-radius:2px;background:var(--c)}
+
+/* die */
+.chip{display:grid;gap:12px}
+.die{position:relative;aspect-ratio:6/5;background:#0e0c22;border-radius:6px;padding:22px;box-shadow:0 30px 80px rgba(0,0,0,.45)}
+.die::before{content:"";position:absolute;inset:7px;border:7px dashed var(--pad);border-radius:3px;opacity:.85;pointer-events:none}
+.core{position:relative;height:100%;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:repeat(5,minmax(0,1fr));gap:5px;background:#0e0c22}
+.blk{position:relative;border:0;padding:10px;text-align:left;font:inherit;color:#fff;cursor:pointer;border-radius:2px;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;gap:4px;
+  background:var(--c);background-image:repeating-linear-gradient(90deg,rgba(255,255,255,.07) 0 2px,transparent 2px 9px),repeating-linear-gradient(0deg,rgba(0,0,0,.12) 0 1px,transparent 1px 14px);transition:filter .15s}
+.blk:hover,.blk:focus-visible,.blk.on{filter:brightness(1.18) saturate(1.1)}
+.blk.dim{filter:brightness(.55) saturate(.6)}
+.blk b{font-family:var(--sans);font-weight:700;font-size:clamp(12px,1.25vw,16px);line-height:1.15;text-shadow:0 1px 2px rgba(0,0,0,.4)}
+.blk small{font-family:var(--mono);font-size:11px;opacity:.85}
+.blk.misc{cursor:default;background-color:var(--misc)}
+.blk.misc b{font-weight:500;color:var(--mute)}
+@media (max-width:520px){.die{padding:16px}.die::before{inset:5px;border-width:5px}.blk{padding:6px}.blk small{display:none}}
+.readout{min-height:52px;display:grid;grid-template-columns:auto 1fr;gap:2px 12px;align-items:start;font-size:15px;color:var(--mute)}
+.readout b{font-family:var(--sans);color:var(--ink);font-weight:600}
+
+section{padding:clamp(56px,8vw,96px) 0}
+.head{display:grid;gap:10px;margin-bottom:clamp(28px,4vw,44px);max-width:720px}
+.head p{color:var(--mute);font-size:17px}
+
+/* skills */
+#skills{background:var(--bg2)}
+.lanes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.lane{background:var(--panel);border-radius:10px;padding:26px;display:grid;gap:14px;align-content:start;border-top:6px solid var(--c)}
+.lane .tag{font-family:var(--sans);font-weight:600;font-size:20px}
+.big{font-family:var(--sans);font-size:clamp(32px,3.8vw,44px);font-weight:700;line-height:1;color:var(--c);filter:brightness(1.25)}
+.lane p{color:var(--mute);font-size:15px}
+.lane ul{margin:0;padding:0 0 0 18px;display:grid;gap:6px;font-size:15px}
+.tools{display:flex;flex-wrap:wrap;gap:6px}
+.tools span{font-size:13px;padding:3px 9px;border-radius:5px;background:var(--bg)}
+.extra{margin-top:16px;padding:18px 22px;background:var(--panel);border-radius:10px;display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;font-size:15px;color:var(--mute)}
+.extra b{font-family:var(--sans);color:var(--ink);display:flex;align-items:center;gap:8px}
+.extra b i{width:12px;height:12px;border-radius:2px;background:var(--ai)}
+@media (max-width:820px){.lanes{grid-template-columns:minmax(0,1fr)}}
+
+/* projects */
+.plist{display:grid;gap:18px}
+.proj{background:var(--panel);border-radius:12px;display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);overflow:hidden}
+.side{background:#100e26;padding:20px;display:grid;gap:14px;align-content:start}
+.mini{aspect-ratio:6/5;padding:8px;background:#0e0c22;border:3px dashed rgba(212,178,90,.6);border-radius:3px;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:repeat(5,minmax(0,1fr));gap:3px}
+.mini i{background:#2b2850;border-radius:1px}
+.mini i.on{background:var(--c);background-image:repeating-linear-gradient(90deg,rgba(255,255,255,.12) 0 2px,transparent 2px 7px)}
+.shot.fit{object-fit:contain;background:#fff;padding:6px}
+.shot{width:100%;object-fit:cover;aspect-ratio:4/3;background:#1b1940;border:1px dashed var(--line);border-radius:6px;display:grid;place-items:center;color:var(--mute);font-size:13px;text-align:center}
+.pbody{padding:24px 26px;display:grid;gap:12px;align-content:start}
+.bits{display:flex;gap:6px;flex-wrap:wrap}
+.bits span{display:inline-flex;align-items:center;gap:6px;font-size:13px;padding:2px 9px 2px 7px;border-radius:5px;background:var(--bg)}
+.bits span i{width:9px;height:9px;border-radius:2px;background:var(--c)}
+.proj h3{font-size:clamp(20px,2.2vw,24px)}
+.meta{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;color:var(--mute)}
+.result{font-size:15px;padding:12px 14px;background:var(--bg);border-radius:6px;color:#e6e3ff}
+a.more{justify-self:start;display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:8px;border:1.5px solid var(--pad);color:var(--pad);font-weight:600;font-size:15px;text-decoration:none}
+a.more:hover{background:rgba(212,178,90,.12)}
+details{border-top:1px solid var(--line);padding-top:10px}
+summary{cursor:pointer;font-weight:600;font-size:15px;min-height:44px;display:flex;align-items:center;gap:8px;list-style:none;color:var(--pad)}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"+";font-family:var(--mono);width:20px;height:20px;display:grid;place-items:center;border:1.5px solid currentColor;border-radius:4px;font-size:14px;line-height:1}
+details[open] summary::before{content:"−"}
+.dgrid{display:grid;gap:14px;padding:6px 0 4px;font-size:15px}
+.dgrid dl{display:grid;grid-template-columns:5.5em 1fr;gap:6px 12px;margin:0}
+.dgrid dt{color:var(--mute)}
+.dgrid dd{margin:0}
+.dgrid ol{margin:0;padding-left:20px;display:grid;gap:10px}
+.dgrid ol li b{display:block;font-weight:600}
+.dgrid ol li ul{margin:4px 0 0;padding-left:16px;color:var(--mute)}
+@media (max-width:820px){.proj{grid-template-columns:minmax(0,1fr)}.side{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);align-items:start}}
+
+/* about */
+#about{background:var(--bg2)}
+.about{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(20px,3vw,36px)}
+.about article{display:grid;gap:10px;align-content:start}
+.about h3{font-size:19px;line-height:1.35}
+.about p{color:var(--mute);font-size:15.5px}
+@media (max-width:820px){.about{grid-template-columns:minmax(0,1fr)}}
+
+.edu{display:grid}
+.edu div{display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr);gap:8px 24px;padding:20px 0;border-bottom:1px solid var(--line)}
+.edu div:first-child{border-top:1px solid var(--line)}
+.edu time{font-family:var(--sans);color:var(--mute)}
+.edu b{font-weight:600;font-size:17px;display:block}
+.edu span{color:var(--mute);font-size:15px}
+@media (max-width:600px){.edu div{grid-template-columns:minmax(0,1fr)}}
+
+footer{background:#0e0c22;padding:clamp(48px,7vw,80px) 0 32px;border-top:7px dashed var(--pad)}
+footer .wrap{display:grid;gap:24px}
+.mail{display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-size:clamp(18px,2.4vw,24px);font-family:var(--sans);font-weight:600}
+.small{font-size:13px;color:var(--mute);margin-top:24px}
+.lane .stats{list-style:none;margin:0;padding:0;display:grid;gap:14px}.stats li{display:grid;gap:2px;padding-bottom:12px;border-bottom:1px solid var(--line)}.stats li:last-child{border-bottom:0;padding-bottom:0}.stats b{font-family:var(--sans);font-size:clamp(22px,2.4vw,28px);font-weight:700;line-height:1.15;color:var(--c);filter:brightness(1.25)}.stats span{font-size:15px;color:var(--mute)}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap bar">
+    <strong><i></i>정도헌</strong>
+    <nav aria-label="페이지 메뉴"><a href="#skills">역량</a><a href="#projects">프로젝트</a><a href="#about">소개</a><a href="#edu">교육</a><a href="#contact">연락처</a></nav>
+  </div>
+</header>
+<main>
+<div class="hero">
+  <div class="wrap">
+    <div class="lead">
+      <p class="who">정도헌, RTL 설계와 검증, 임베디드 펌웨어</p>
+      <h1>회로와 코드가 맞물리는 지점을 설계하는 엔지니어</h1>
+      <p class="sub">Verilog로 FPGA 회로를 설계하고, APB와 AXI 버스로 SoC를 구성해 UVM으로 검증했습니다. STM32와 FreeRTOS로 실제 장치를 움직이며 같은 SPI, UART라도 RTL과 펌웨어에서 보이는 문제가 다르다는 것을 배웠습니다.</p>
+      <div class="acts"><a class="btn solid" href="#projects">프로젝트 보기</a><a class="btn" href="#contact">연락하기</a></div>
+      <div class="legend"><span style="--c:var(--rtl)"><i></i>RTL 설계</span><span style="--c:var(--uvm)"><i></i>검증</span><span style="--c:var(--fw)"><i></i>펌웨어</span><span style="--c:var(--ai)"><i></i>엣지 AI</span><span style="--c:var(--pd)"><i></i>물리 설계</span></div>
+    </div>
+    <div class="chip">
+      <div class="die" aria-label="프로젝트 배치도. 블록을 누르면 해당 프로젝트로 이동합니다"><div class="core" id="core"></div></div>
+      <div class="readout" aria-live="polite"><b id="ro-t">블록을 눌러 보세요</b><span id="ro-d">칩 안의 블록 하나가 프로젝트 하나입니다. 블록 색은 그 프로젝트의 주된 분야입니다.</span></div>
+    </div>
+  </div>
+</div>
+
+<section id="skills">
+  <div class="wrap">
+    <div class="head"><h2>세 영역을 직접 다뤘습니다</h2><p>설계한 회로를 검증하고, 그 위에서 돌아가는 펌웨어까지 작성했습니다. 영역별로 숫자로 확인할 수 있는 결과를 골랐습니다.</p></div>
+    <div class="lanes">
+      <div class="lane" style="--c:var(--rtl)"><div class="tag">RTL 설계</div><ul class="stats"><li><b>4종 버스</b><span>APB, AXI4-Lite, SPI, UART 인터페이스를 직접 설계</span></li><li><b>10MHz</b><span>SPI Slave의 동기화 지연(2~3클럭)을 분석해 안정 동작 조건(SCLK 10MHz 이하)을 찾음</span></li><li><b>3~5사이클</b><span>멀티사이클 CPU의 명령어별 동작 사이클</span></li></ul><div class="tools"><span>Verilog</span><span>SystemVerilog</span><span>Vivado</span><span>Vitis</span></div></div>
+      <div class="lane" style="--c:var(--uvm)"><div class="tag">검증</div><ul class="stats"><li><b>커버리지 100%</b><span>UVM 기능 커버리지</span></li><li><b>오류 0건</b><span>AXI SPI 테스트벤치 4개 시나리오</span></li><li><b>93개</b><span>손동작 게임 판정 규칙을 확인한 단위 테스트</span></li></ul><div class="tools"><span>UVM</span><span>Synopsys VCS</span><span>SystemVerilog</span></div></div>
+      <div class="lane" style="--c:var(--fw)"><div class="tag">임베디드</div><ul class="stats"><li><b>벽 접촉 2회 → 0회</b><span>SmartCar 주행 튜닝 결과</span></li><li><b>29.8fps</b><span>Raspberry Pi 5에서 게임 실측 속도 (추론 17fps)</span></li><li><b>85% 이상</b><span>캡스톤 제스처 5종 평균 인식률</span></li></ul><div class="tools"><span>C</span><span>STM32 HAL</span><span>FreeRTOS</span><span>STM32CubeIDE</span></div></div>
+    </div>
+    <div class="extra"><b><i></i>엣지 AI</b><span>Python, OpenCV, MediaPipe, YOLO로 Jetson Orin Nano와 Raspberry Pi 5에서 손동작 인식 응용을 만들었습니다.</span></div>
+    <div class="extra"><b><i style="background:var(--pd)"></i>물리 설계</b><span>Synopsys IC Compiler II로 Floorplan을 잡고, SAED32nm 공정 Signoff DRC 에러를 모두 수정했습니다.</span></div>
+  </div>
+</section>
+
+<section id="projects">
+  <div class="wrap">
+    <div class="head"><h2>프로젝트</h2><p>서울기술교육센터 AI 시스템 반도체 설계 과정과 대학 수업과 캡스톤디자인에서 수행한 8개 프로젝트입니다. 왼쪽 작은 칩 그림은 이 프로젝트가 어느 블록인지 보여 줍니다. 상세 페이지에서 발표자료 그림과 기술서 전체를 볼 수 있습니다.</p></div>
+    <div class="plist" id="plist"></div>
+  </div>
+</section>
+
+<section id="about">
+  <div class="wrap">
+    <div class="head"><h2>이렇게 일합니다</h2></div>
+    <div class="about">
+      <article><h3>의심이 사라질 때까지 확인합니다</h3><p>RISC-V CPU 프로젝트에서 GPO, GPIO 출력이 High-Z로 고정됐을 때 제 출력 코드를 처음부터 다시 확인했습니다. 벡터 AND 연산으로는 핀별 출력 상태를 구분하지 못한다는 원인을 찾아 핀마다 따로 제어하도록 고쳤습니다. 지금은 확인할 항목을 테스트 시나리오로 먼저 정해 두고 일정 안에서 꼼꼼함을 지킵니다.</p></article>
+      <article><h3>문제는 함께 볼수록 빨리 드러납니다</h3><p>4인 팀 CPU 프로젝트에서 UVM 검증이 멈추는 원인을 팀원들과 추적해 시나리오가 실제 ROM 코드와 맞지 않는다는 것을 찾았습니다. 2인 FPGA 프로젝트에서는 각자 만든 모듈의 신호 규격과 우선순위를 함께 맞췄습니다.</p></article>
+      <article><h3>막히면 대안을 먼저 제안합니다</h3><p>캡스톤디자인에서 모터가 보드와 호환되지 않았을 때 LED 다중 모드와 제스처 조합 기능을 대안으로 제안했습니다. 게임 프로젝트에서는 같은 제스처를 화면 상태마다 다른 명령에 연결해 학습 동작을 늘리지 않고 기능을 넓혔습니다.</p></article>
+    </div>
+  </div>
+</section>
+
+<section id="edu">
+  <div class="wrap">
+    <div class="head"><h2>교육</h2></div>
+    <div class="edu">
+      <div><time>2026.07 ~ 2027.02</time><p><b>AI 시스템 반도체 설계 1기</b><span>대한상공회의소 서울기술교육센터, KDT AI캠퍼스. RTL 설계와 UVM 검증, STM32와 FreeRTOS 펌웨어</span></p></div>
+      <div><time>2021.03 ~ 2027.02</time><p><b>목포대학교 정보통신공학과</b><span>졸업 예정</span></p></div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer id="contact">
+  <div class="wrap">
+
+    <div class="mail"><span id="addr">jdh3575@naver.com</span><a class="btn solid" href="mailto:jdh3575@naver.com">메일 보내기</a><button class="btn" id="copy" type="button">주소 복사</button></div>
+    <p class="small">© 2026 정도헌</p>
+  </div>
+</footer>
+
+<script>
+{
+const L={rtl:['RTL 설계','--rtl'],uvm:['검증','--uvm'],fw:['펌웨어','--fw'],ai:['엣지 AI','--ai'],pd:['물리 설계','--pd']};
+const P=[{"id": "rv32i", "short": "RV32I", "feature": 1, "lanes": ["rtl", "uvm"], "title": "멀티사이클 RV32I CPU와 APB 버스 SoC", "team": "4인 팀", "where": "서울기술교육센터", "one": "APB Requester와 MMIO 주소 디코더, APB 주변장치(RAM, GPI, GPO, GPIO)를 설계하고 UVM으로 검증했습니다.", "result": "UVM 트랜잭션 12,928건 비교 전부 통과, 기능 커버리지 100%. C 프로그램(1~10 누적합) 실행 결과 sum=55를 파형으로 확인했습니다.", "goal": "Critical path를 나눈 RV32I 멀티사이클 CPU에 AMBA APB 버스를 연결하고, MMIO 주변장치 제어를 SW 실행과 UVM으로 검증", "tech": "SystemVerilog, Vivado, Synopsys VCS, RISC-V RV32I, AMBA APB, MMIO, UVM", "steps": [["멀티사이클 구조 채택 (팀 공통)", ["싱글사이클 Load 경로의 6.699ns Setup 위반을 확인하고 단계 사이에 레지스터를 둔 구조로 개선", "명령어별 3~5사이클 동작, Load/Store는 MEM 단계에서 APB 응답까지 대기"]], ["APB Requester 설계", ["IDLE, SETUP, ACCESS FSM 설계, 요청을 받으면 주소와 데이터를 임시 레지스터에 저장한 뒤 전송", "CPU 버스 신호를 APB 신호로 바꾸고 PREADY, PRDATA를 CPU에 반환"]], ["MMIO 주소 디코더", ["PADDR[31:28]로 RAM과 주변장치 영역을, PADDR[11:8]로 장치를 구분해 PSEL 생성"]], ["APB 주변장치 설계", ["RAM(128×32bit): 2클럭에 완료, SB/SH/SW 바이트 레인 선택과 LB/LH/LBU/LHU 부호·제로 확장", "GPI, GPO, GPIO: CTR, ODR, IDR 레지스터 구조로 비트별 입출력 방향 제어"]], ["트러블슈팅", ["GPO, GPIO 출력이 High-Z로 고정되는 문제를 CTR[i] 기준 핀별 출력 제어로 수정"]]], "imgs": [["img/rv32i.jpg", "contain"]], "gallery": [["img/g/rv32i_1.jpg", "싱글사이클 데이터패스 구조"], ["img/g/rv32i_2.jpg", "싱글사이클 타이밍 요약 (Setup 위반)"], ["img/g/rv32i_3.jpg", "멀티사이클 단계 구성"], ["img/g/rv32i_4.jpg", "RV32I 멀티사이클 코어 구조도"], ["img/g/rv32i_5.jpg", "MMIO 메모리 맵"], ["img/g/rv32i_6.jpg", "APB 쓰기 타이밍"], ["img/g/rv32i_7.jpg", "APB 읽기 타이밍"], ["img/g/rv32i_8.jpg", "APB RAM 인터페이스"], ["img/g/rv32i_9.jpg", "APB GPIO 인터페이스"], ["img/g/rv32i_10.jpg", "시뮬레이션 파형"], ["img/g/rv32i_11.jpg", "UVM 커버리지 코드"], ["img/g/rv32i_12.jpg", "UVM Scoreboard 비교 코드"]]}, {"id": "axispi", "short": "AXI SPI", "feature": 1, "lanes": ["rtl", "fw"], "title": "AXI4-Lite SPI Master/Slave와 SPI FND 컨트롤러", "team": "개인 프로젝트", "where": "서울기술교육센터", "one": "MicroBlaze가 AXI4-Lite 레지스터로 SPI 전송을 제어하고, 받은 데이터를 FND에 표시하는 경로 전체를 설계했습니다.", "result": "테스트벤치 4개 시나리오 오류 0건. 같은 보드의 Pmod JB(Master)와 JC(Slave)를 점퍼선으로 연결해 실제 SPI 신호로 전체 경로 동작을 확인했습니다.", "goal": "AXI에서 SPI, FND로 이어지는 데이터 경로를 설계하고 검증", "tech": "Verilog, Vivado(IP, Block Design), Vitis(C), MicroBlaze, AXI4-Lite, SPI, Basys3", "steps": [["AXI SPI Master IP", ["SR, TDR, RDR, BRR 레지스터 4개를 AXI4-Lite에 매핑(0x44A0_0000), TDR 쓰기로 전송 시작", "BRR 분주로 SCLK 설정(기본 1MHz), SPI Mode 0, MSB first"]], ["SPI Slave", ["SCLK, MOSI, SS_n 2단 동기화와 에지 검출 후 시프트 레지스터로 수신", "동기화 지연(2~3클럭)을 분석해 SCLK 10MHz 이하에서 안정 동작 조건 도출"]], ["FND 컨트롤러 수신 FSM", ["4바이트 1프레임을 모두 받은 뒤 4자리를 한 번에 갱신해 깜빡임 방지", "1ms Timeout으로 바이트가 빠져도 다음 프레임부터 자리 재정렬"]], ["펌웨어", ["Vitis C로 SR 폴링 기반 SPI_Transfer 구현, 0~9999 카운트를 0.1초마다 표시"]], ["트러블슈팅", ["IP 지원 디바이스 불일치, wrapper 포트 누락, BSP 미빌드 문제를 원인별로 해결"]]], "imgs": [["img/axispi_1.jpg", "contain"], ["img/axispi_2.jpg", "contain"]], "gallery": [["img/g/axispi_1.jpg", "AXI SPI 전체 블록도"], ["img/g/axispi_2.jpg", "Vivado 블록 디자인"], ["img/g/axispi_3.jpg", "주소 맵"], ["img/g/axispi_4.jpg", "보드 연결도 (JB Master, JC Slave)"], ["img/g/axispi_5.jpg", "SPI 파형"], ["img/g/axispi_6.jpg", "Basys3 FND 실제 동작"]]}, {"id": "watch", "short": "센서·시계", "feature": 1, "lanes": ["rtl"], "title": "FPGA 센서, 스톱워치, 시계, UART 통합 제어 시스템", "team": "2인 팀", "where": "서울기술교육센터", "one": "Basys3 하나에 스톱워치, 시계, 초음파·온습도 센서, UART를 통합했고 저는 Watch와 Stopwatch 모듈을 설계했습니다.", "result": "시뮬레이션과 Basys3 보드 동작 검증 완료. UART 명령(r, s, c, m, l)으로 스톱워치를 제어하고 랩 캡처 시 PC로 시간을 회신합니다.", "goal": "버튼과 PC 명령으로 제어하는 FPGA 통합 시스템 구현", "tech": "Verilog HDL, Vivado, Basys3(Artix-7), Moore/Mealy FSM, 7-Segment FND, UART", "steps": [["버튼 디바운서", ["1ms 간격 샘플링, 8회 연속 입력이 확인되면 1클록 펄스 출력"]], ["Stopwatch Control Unit", ["STOP, RUN, MODE, CLEAR, OPTION 상태를 Moore 방식으로 설계", "랩타임 캡처 펄스는 Mealy 방식으로 입력에 즉시 반응"]], ["Stopwatch Datapath", ["100MHz에서 100Hz tick 생성, 10ms·초·분·시 카운터를 carry로 연결", "가산/감산 모드, 랩타임 레지스터와 실시간 값을 MUX로 선택"]], ["Watch Control Unit과 Datapath", ["RUN, SET, HOUR_UP, MIN_UP, SEC_UP 상태로 시간 설정, Mealy형 확인 펄스로 반영"]], ["배운 점", ["모듈 통합 시 인터페이스와 타이밍을 초기에 정의하는 것이 중요하다는 점"]]], "imgs": [["img/watch.jpg", "contain"]], "gallery": [["img/g/watch_1.jpg", "Basys3 보드"], ["img/g/watch_2.jpg", "전체 시스템 블록도"], ["img/g/watch_3.jpg", "Watch 상태도"], ["img/g/watch_4.jpg", "Stopwatch 상태도"], ["img/g/watch_5.jpg", "UART 연동 top 모듈 구조"], ["img/g/watch_6.jpg", "UART 수신 상태도"], ["img/g/watch_7.jpg", "초음파 센서 동작 원리"], ["img/g/watch_8.jpg", "온습도 센서 연결"]]}, {"id": "smartcar", "short": "SmartCar", "feature": 1, "lanes": ["fw"], "title": "FreeRTOS SmartCar 초음파 자율주행", "team": "2인 팀", "where": "서울기술교육센터", "one": "초음파 센서 3개로 전방과 좌우 거리를 재서 트랙의 직선과 코너를 스스로 통과하는 자동 주행을 맡았습니다.", "result": "PC 가상 코스 시뮬레이션에서 좌코너 통과 34.8초에서 17.2초로, 벽 접촉 2회에서 0회로 개선했습니다.", "goal": "Android 수동 주행과 초음파 자동 주행을 하나의 시스템으로 통합", "tech": "C, STM32F411RE(HAL), FreeRTOS(CMSIS-RTOS v1), HC-SR04×3, L298N, TIM/EXTI", "steps": [["초음파 측정 태스크", ["Echo 에지를 EXTI에서 TIM2로 기록, 40ms 주기로 전방, 좌, 전방, 우 순서로 측정", "센서별 중앙값 필터, 3회 연속 무응답만 오류로 판정"]], ["거리 큐 설계", ["센서 ID, 상태, 거리를 uint32 하나로 묶어 MotorTask에 전달"]], ["자동 주행 상태 전이", ["전방 30cm, 측면 15cm 미만이면 정지 후 재측정, 넓은 쪽으로 회전, 근접 시 후진"]], ["주행 튜닝", ["벽 충돌 원인(PWM 900, 필터 지연)을 분석해 기본 PWM 650, 전방 60cm 안 500으로 조정"]], ["트러블슈팅", ["전방 센서 무응답을 교차 연결 시험으로 모듈 불량으로 특정해 교체"]]], "imgs": [["img/smartcar.jpg", "cover"]], "gallery": [["img/g/smartcar_1.jpg", "완성된 SmartCar"], ["img/g/smartcar_2.jpg", "초음파 센서 3개 배치"], ["img/g/smartcar_3.jpg", "센서와 배선"], ["img/g/smartcar_4.jpg", "주행 테스트 코스"], ["img/g/smartcar_5.jpg", "수동 주행 앱 화면"], ["img/g/smartcar_6.jpg", "STM32 핀 배치"]]}, {"id": "elevator", "short": "엘리베이터", "lanes": ["fw"], "title": "STM32 3층 엘리베이터 제어 시스템", "team": "2인 팀", "where": "서울기술교육센터", "one": "층 버튼, LED, FND, LCD 시계, 조이스틱 정비 모드, 부저 효과음까지 입력과 표시, 알림 파트를 맡았습니다.", "result": "팀원의 운행 제어 코드와 공유 상태, 호출 큐로 연동해 2층 경유 정차까지 검증했습니다.", "goal": "호출 큐 기반 운행, 정비·절전 모드, UART 관제를 갖춘 엘리베이터 모형 제어", "tech": "C, STM32F411RE(HAL), STM32CubeIDE, GPIO, TIM/PWM, ADC+DMA, I2C, UART", "steps": [["층 호출 버튼", ["5ms 디바운스, 50ms 주기 릴리즈 감지로 호출을 큐에 저장"]], ["LED와 FND 표시", ["TIM3 1ms 인터럽트 다이나믹 스캔으로 층과 방향 표시"]], ["LCD와 RTC 시계", ["I2C LCD와 DS3231 RTC를 같은 버스로 연결, 바뀔 때만 갱신"]], ["조이스틱 정비 모드", ["ADC+DMA 값에 데드존을 두고 끝층에서는 모터 자동 정지"]], ["트러블슈팅", ["CDS와 층 버튼 신호선이 뒤바뀐 배선 오류를 찾아 재배선"]]], "imgs": [["img/elevator.jpg", "cover"]], "gallery": [["img/g/elevator_1.jpg", "실제 배선 모습"], ["img/g/elevator_2.jpg", "STM32 핀 배치"], ["img/g/elevator_3.jpg", "I2C LCD"], ["img/g/elevator_4.jpg", "DS3231 RTC 모듈"], ["img/g/elevator_5.jpg", "FND"], ["img/g/elevator_6.jpg", "조이스틱"]]}, {"id": "capstone", "short": "캡스톤", "lanes": ["ai"], "title": "비접촉 스마트홈 컨트롤러 (캡스톤디자인Ⅱ)", "team": "3인 팀", "where": "목포대학교", "one": "카메라 손동작만으로 가전을 제어하는 시스템에서 손 인식, AI 학습과 추론, 하드웨어 제어, GUI를 구현했습니다.", "result": "5종 제스처 평균 인식률 85% 이상, 최종 시연 성공. 모터 호환 문제는 LED 다중 모드로 대체했습니다.", "goal": "경량 AI로 엣지 보드에서 실시간 제스처 제어 구현", "tech": "Python, Jetson Orin Nano, OpenCV, MediaPipe Hands, TensorFlow/Keras, PySide6", "steps": [["실시간 영상 처리", ["GStreamer 하드웨어 가속 파이프라인, QThread 멀티스레드 구조로 개선"]], ["데이터셋", ["관절 21개 좌표를 손목 기준으로 정규화, 5종 제스처 약 400개 직접 수집"]], ["경량 모델", ["3층 DNN, 30프레임 슬라이딩 윈도우로 연산 부하 감소"]], ["오작동 방지", ["신뢰도 80% 이상일 때만 실행, 연속 중복 명령 무시"]]], "imgs": [["img/capstone.jpg", "cover"]], "gallery": []}, {"id": "game", "short": "손동작 게임", "lanes": ["ai"], "title": "온디바이스 AI 2인 대전 손동작 게임 「개구리 파리잡기 대전」", "team": "4인 팀", "where": "서울기술교육센터", "one": "Raspberry Pi 5와 웹캠 하나로 두 사람이 손동작으로 대전하는 게임에서 UI와 게임 로직, 실행 코드를 맡았습니다.", "result": "Pi 5 실측 게임 29.8fps, 추론 17fps. 단위 테스트 93개로 판정 규칙을 검증하고 팀 YOLO11n 모델(mAP50 0.984)과 연동해 시연했습니다.", "goal": "YOLO11n 손 제스처 인식을 입력으로 하는 실시간 대전 게임", "tech": "Python, OpenCV, pygame, YOLO11n(TFLite), Raspberry Pi 5, 멀티스레딩", "steps": [["게임 UI", ["대기, 준비, 플레이, 일시정지, 결과 5개 화면과 낮·밤 2개 모드"]], ["멀티스레드 구조", ["카메라와 추론을 별도 스레드로 분리, Lock으로 보호한 대기열로 메인 루프와 연결"]], ["제스처를 게임 이벤트로", ["좌우로 두 플레이어를 나누고 같은 제스처를 화면 상태별 다른 명령에 매핑"]], ["오작동 방지", ["2프레임, 0.1초 이상 같은 결과만 확정, 상태가 바뀌는 순간에만 실행"]]], "imgs": [["img/game.jpg", "cover"]], "gallery": [["img/g/game_1.jpg", "게임 시작 화면"], ["img/g/game_2.jpg", "밤 모드 화면"], ["img/g/game_3.jpg", "모드 선택 화면"], ["img/g/game_4.jpg", "YOLO 모델 mAP50 학습 곡선"], ["img/g/game_5.jpg", "분류 손실 곡선"]]}, {"id": "backend", "short": "백엔드", "lanes": ["pd"], "title": "통신 SoC 백엔드: Floorplan과 DRC 수정", "team": "통신 SoC 과제", "where": "Synopsys IC Compiler II", "one": "IC Compiler II로 ORCA_TOP 설계의 Floorplan을 잡고, SAED32nm 공정 룰로 Signoff DRC를 돌려 나온 에러를 직접 수정했습니다.", "result": "M5, M6 레이어 간격 에러 4종을 종류별로 원인을 찾아 수정해 DRC 에러를 모두 해결했습니다.", "goal": "매크로와 핀 배치를 포함한 Floorplan 구성, 제조 규칙(DRC)을 모두 만족하는 레이아웃 완성", "tech": "Synopsys IC Compiler II, IC Validator, SAED32nm 1P9M, Tcl", "steps": [["Floorplan", ["T자 모양 다이로 초기화(side ratio {2 2 1 2 1 2}, core offset 20)", "SRAM 하드 매크로를 가장자리에 배치하고 주변에 5µm keepout margin 설정"]], ["핀 배치", ["블록 핀을 M3~M6 레이어에 배치, clk 핀 크기는 따로 지정하고 나머지는 20트랙 간격"]], ["Signoff DRC", ["IC Validator 룰셋으로 M2~M6 레이어 DRC 확인(signoff_check_drc)", "디스크의 블록을 검사하므로 수정 후 save_lib으로 저장한 뒤 재검사"]], ["에러 종류별 수정", ["M5.S.3.2(선폭과 평행 길이에 따른 최소 간격 0.11): 배선 Stretch, Via ladder 재연결, 90도 회전", "M5.S.6, M6.S.2(넓은 금속선 최소 간격): Via ladder 위치를 옮겨 간섭 제거", "M6.S.3.2: 옮길 수 없는 Via는 배선을 Split해 0.15 이상 떨어지게 우회"]]], "imgs": [["img/floorplan.jpg", "cover"], ["img/backend_2.jpg", "contain"]], "gallery": []}];
+/* floorplan: [col, row, colspan, rowspan] on 6x5 grid */
+const F={rv32i:[1,1,3,3],axispi:[4,1,2,2],watch:[6,1,1,3],smartcar:[4,3,2,2],elevator:[1,4,2,2],capstone:[3,4,1,2],game:[6,4,1,2],backend:[4,5,2,1]};
+const MISC=[4,5,2,1];
+const cells=(r)=>{const o=[];for(let y=r[1];y<r[1]+r[3];y++)for(let x=r[0];x<r[0]+r[2];x++)o.push((y-1)*6+(x-1));return o};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const HUE={rv32i:'#7b68e0',axispi:'#5a7fe0',watch:'#9670e6',smartcar:'#d9893a',elevator:'#c4702f',capstone:'#b5508f',game:'#c2609f',backend:'#c9a13b'};
+const col=p=>HUE[p.id]||`var(${L[p.lanes[0]][1]})`;
+const area=r=>`grid-column:${r[0]}/span ${r[2]};grid-row:${r[1]}/span ${r[3]}`;
+const core=document.getElementById('core');
+core.innerHTML=P.map((p,i)=>`<button class="blk" type="button" data-i="${i}" style="${area(F[p.id])};--c:${col(p)}" aria-label="${esc(p.short)} 프로젝트로 이동"><b>${esc(p.short)}</b><small>u_${p.id}</small></button>`).join('');
+const bits=p=>p.lanes.map(k=>`<span style="--c:var(${L[k][1]})"><i></i>${L[k][0]}</span>`).join('');
+const mini=p=>{const on=new Set(cells(F[p.id]));return `<div class="mini" style="--c:${col(p)}" aria-hidden="true">${Array.from({length:30},(_,k)=>`<i${on.has(k)?' class="on"':''}></i>`).join('')}</div>`};
+document.getElementById('plist').innerHTML=P.map(p=>`
+<article class="proj" id="${p.id}">
+  <div class="side">${mini(p)}${p.imgs.map(([src,fit])=>`<img class="shot${fit==='contain'?' fit':''}" src="${src}" alt="${esc(p.short)} 사진" loading="lazy">`).join('')}</div>
+  <div class="pbody">
+    <div class="bits">${bits(p)}</div>
+    <h3>${esc(p.title)}</h3>
+    <div class="meta"><span>${esc(p.team)}</span><span>${esc(p.where)}</span></div>
+    <p>${esc(p.one)}</p>
+    <p class="result">${esc(p.result)}</p>
+    <a class="more" href="projects/${p.id}.html">상세 페이지 보기</a>
+  </div>
+</article>`).join('');
+const rt=document.getElementById('ro-t'),rd=document.getElementById('ro-d'),blks=[...core.querySelectorAll('.blk[data-i]')];
+const show=i=>{const p=P[i];rt.textContent=p.short;rd.textContent=p.one;blks.forEach(b=>{b.classList.toggle('on',+b.dataset.i===i);b.classList.toggle('dim',+b.dataset.i!==i)})};
+const clear=()=>blks.forEach(b=>b.classList.remove('on','dim'));
+core.addEventListener('mouseover',e=>{const b=e.target.closest('.blk[data-i]');if(b)show(+b.dataset.i)});
+core.addEventListener('mouseleave',clear);
+core.addEventListener('focusin',e=>{const b=e.target.closest('.blk[data-i]');if(b)show(+b.dataset.i)});
+core.addEventListener('focusout',clear);
+core.addEventListener('click',e=>{const b=e.target.closest('.blk[data-i]');if(!b)return;document.getElementById(P[+b.dataset.i].id).scrollIntoView()});
+document.getElementById('copy').addEventListener('click',async e=>{const b=e.currentTarget;try{await navigator.clipboard.writeText(document.getElementById('addr').textContent);b.textContent='복사했습니다'}catch(_){b.textContent='주소를 길게 눌러 복사하세요'}setTimeout(()=>b.textContent='주소 복사',2500)});
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,4769 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>코드: FreeRTOS SmartCar 초음파 자율주행 · 정도헌 포트폴리오</title>
+<meta name="description" content="FreeRTOS SmartCar 초음파 자율주행 프로젝트 소스 코드">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#17152f;--bg2:#1f1c3d;--panel:#26234a;--line:#3a3670;
+  --ink:#f3f1ff;--mute:#b9b4e0;--pad:#d4b25a;
+  --rtl:#7b68e0;--uvm:#2fae9f;--fw:#d9893a;--ai:#b5508f;--pd:#c9a13b;--misc:#3b3866;
+  --sans:'Space Grotesk','IBM Plex Sans KR',system-ui,sans-serif;
+  --kr:'IBM Plex Sans KR',system-ui,sans-serif;
+  --mono:'IBM Plex Mono',ui-monospace,monospace;
+}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px;scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 var(--kr);overflow-x:clip;word-break:keep-all}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--pad);outline-offset:3px;border-radius:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 clamp(16px,4vw,40px)}
+h1,h2,h3{font-family:var(--sans);line-height:1.12;margin:0;letter-spacing:-0.01em}
+h2{font-size:clamp(28px,3.6vw,40px);font-weight:700}
+p{margin:0}
+
+header{position:relative;z-index:5;background:rgba(23,21,47,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+@media (min-width:900px){header{position:sticky;top:0}}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:64px}
+.bar strong{font-family:var(--sans);font-size:18px;font-weight:700;display:flex;align-items:center;gap:10px}
+.bar strong i{width:14px;height:14px;background:var(--pad);border-radius:2px}
+nav{display:flex;gap:2px;overflow-x:auto}
+nav a{flex:none;text-decoration:none;font-size:15px;padding:10px 12px;border-radius:6px;color:var(--mute)}
+nav a:hover{color:var(--ink);background:var(--panel)}
+@media (max-width:600px){nav a{font-size:14px;padding:8px 7px}.bar strong{font-size:16px}}
+
+/* hero */
+.hero{padding:clamp(36px,6vw,80px) 0 clamp(48px,6vw,80px);background:radial-gradient(ellipse at 75% 40%,#2a2660 0%,var(--bg) 60%)}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:clamp(32px,5vw,64px);align-items:center}
+@media (max-width:900px){.hero .wrap{grid-template-columns:minmax(0,1fr)}}
+.lead{display:grid;gap:18px}
+.lead .who{color:var(--mute);font-size:17px}
+.lead h1{font-size:clamp(34px,4.6vw,52px);font-weight:700;line-height:1.1}
+.lead .sub{color:var(--mute);font-size:17px;max-width:56ch}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px}
+.btn{display:inline-flex;align-items:center;min-height:46px;padding:0 20px;border-radius:8px;font-weight:600;font-size:15px;text-decoration:none;border:1.5px solid var(--line);background:none;color:inherit;font-family:inherit;cursor:pointer}
+.btn.solid{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn:hover{border-color:var(--mute)}
+.btn.solid:hover{background:#dcd8ff}
+.legend{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:14px;color:var(--mute);margin-top:4px}
+.legend span{display:inline-flex;align-items:center;gap:7px}
+.legend i{width:12px;height:12px;border-radius:2px;background:var(--c)}
+
+/* die */
+.chip{display:grid;gap:12px}
+.die{position:relative;aspect-ratio:6/5;background:#0e0c22;border-radius:6px;padding:22px;box-shadow:0 30px 80px rgba(0,0,0,.45)}
+.die::before{content:"";position:absolute;inset:7px;border:7px dashed var(--pad);border-radius:3px;opacity:.85;pointer-events:none}
+.core{position:relative;height:100%;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:repeat(5,minmax(0,1fr));gap:5px;background:#0e0c22}
+.blk{position:relative;border:0;padding:10px;text-align:left;font:inherit;color:#fff;cursor:pointer;border-radius:2px;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;gap:4px;
+  background:var(--c);background-image:repeating-linear-gradient(90deg,rgba(255,255,255,.07) 0 2px,transparent 2px 9px),repeating-linear-gradient(0deg,rgba(0,0,0,.12) 0 1px,transparent 1px 14px);transition:filter .15s}
+.blk:hover,.blk:focus-visible,.blk.on{filter:brightness(1.18) saturate(1.1)}
+.blk.dim{filter:brightness(.55) saturate(.6)}
+.blk b{font-family:var(--sans);font-weight:700;font-size:clamp(12px,1.25vw,16px);line-height:1.15;text-shadow:0 1px 2px rgba(0,0,0,.4)}
+.blk small{font-family:var(--mono);font-size:11px;opacity:.85}
+.blk.misc{cursor:default;background-color:var(--misc)}
+.blk.misc b{font-weight:500;color:var(--mute)}
+@media (max-width:520px){.die{padding:16px}.die::before{inset:5px;border-width:5px}.blk{padding:6px}.blk small{display:none}}
+.readout{min-height:52px;display:grid;grid-template-columns:auto 1fr;gap:2px 12px;align-items:start;font-size:15px;color:var(--mute)}
+.readout b{font-family:var(--sans);color:var(--ink);font-weight:600}
+
+section{padding:clamp(56px,8vw,96px) 0}
+.head{display:grid;gap:10px;margin-bottom:clamp(28px,4vw,44px);max-width:720px}
+.head p{color:var(--mute);font-size:17px}
+
+/* skills */
+#skills{background:var(--bg2)}
+.lanes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.lane{background:var(--panel);border-radius:10px;padding:26px;display:grid;gap:14px;align-content:start;border-top:6px solid var(--c)}
+.lane .tag{font-family:var(--sans);font-weight:600;font-size:20px}
+.big{font-family:var(--sans);font-size:clamp(32px,3.8vw,44px);font-weight:700;line-height:1;color:var(--c);filter:brightness(1.25)}
+.lane p{color:var(--mute);font-size:15px}
+.lane ul{margin:0;padding:0 0 0 18px;display:grid;gap:6px;font-size:15px}
+.tools{display:flex;flex-wrap:wrap;gap:6px}
+.tools span{font-size:13px;padding:3px 9px;border-radius:5px;background:var(--bg)}
+.extra{margin-top:16px;padding:18px 22px;background:var(--panel);border-radius:10px;display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;font-size:15px;color:var(--mute)}
+.extra b{font-family:var(--sans);color:var(--ink);display:flex;align-items:center;gap:8px}
+.extra b i{width:12px;height:12px;border-radius:2px;background:var(--ai)}
+@media (max-width:820px){.lanes{grid-template-columns:minmax(0,1fr)}}
+
+/* projects */
+.plist{display:grid;gap:18px}
+.proj{background:var(--panel);border-radius:12px;display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);overflow:hidden}
+.side{background:#100e26;padding:20px;display:grid;gap:14px;align-content:start}
+.mini{aspect-ratio:6/5;padding:8px;background:#0e0c22;border:3px dashed rgba(212,178,90,.6);border-radius:3px;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:repeat(5,minmax(0,1fr));gap:3px}
+.mini i{background:#2b2850;border-radius:1px}
+.mini i.on{background:var(--c);background-image:repeating-linear-gradient(90deg,rgba(255,255,255,.12) 0 2px,transparent 2px 7px)}
+.shot.fit{object-fit:contain;background:#fff;padding:6px}
+.shot{width:100%;object-fit:cover;aspect-ratio:4/3;background:#1b1940;border:1px dashed var(--line);border-radius:6px;display:grid;place-items:center;color:var(--mute);font-size:13px;text-align:center}
+.pbody{padding:24px 26px;display:grid;gap:12px;align-content:start}
+.bits{display:flex;gap:6px;flex-wrap:wrap}
+.bits span{display:inline-flex;align-items:center;gap:6px;font-size:13px;padding:2px 9px 2px 7px;border-radius:5px;background:var(--bg)}
+.bits span i{width:9px;height:9px;border-radius:2px;background:var(--c)}
+.proj h3{font-size:clamp(20px,2.2vw,24px)}
+.meta{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;color:var(--mute)}
+.result{font-size:15px;padding:12px 14px;background:var(--bg);border-radius:6px;color:#e6e3ff}
+a.more{justify-self:start;display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:8px;border:1.5px solid var(--pad);color:var(--pad);font-weight:600;font-size:15px;text-decoration:none}
+a.more:hover{background:rgba(212,178,90,.12)}
+details{border-top:1px solid var(--line);padding-top:10px}
+summary{cursor:pointer;font-weight:600;font-size:15px;min-height:44px;display:flex;align-items:center;gap:8px;list-style:none;color:var(--pad)}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"+";font-family:var(--mono);width:20px;height:20px;display:grid;place-items:center;border:1.5px solid currentColor;border-radius:4px;font-size:14px;line-height:1}
+details[open] summary::before{content:"−"}
+.dgrid{display:grid;gap:14px;padding:6px 0 4px;font-size:15px}
+.dgrid dl{display:grid;grid-template-columns:5.5em 1fr;gap:6px 12px;margin:0}
+.dgrid dt{color:var(--mute)}
+.dgrid dd{margin:0}
+.dgrid ol{margin:0;padding-left:20px;display:grid;gap:10px}
+.dgrid ol li b{display:block;font-weight:600}
+.dgrid ol li ul{margin:4px 0 0;padding-left:16px;color:var(--mute)}
+@media (max-width:820px){.proj{grid-template-columns:minmax(0,1fr)}.side{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);align-items:start}}
+
+/* about */
+#about{background:var(--bg2)}
+.about{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(20px,3vw,36px)}
+.about article{display:grid;gap:10px;align-content:start}
+.about h3{font-size:19px;line-height:1.35}
+.about p{color:var(--mute);font-size:15.5px}
+@media (max-width:820px){.about{grid-template-columns:minmax(0,1fr)}}
+
+.edu{display:grid}
+.edu div{display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr);gap:8px 24px;padding:20px 0;border-bottom:1px solid var(--line)}
+.edu div:first-child{border-top:1px solid var(--line)}
+.edu time{font-family:var(--sans);color:var(--mute)}
+.edu b{font-weight:600;font-size:17px;display:block}
+.edu span{color:var(--mute);font-size:15px}
+@media (max-width:600px){.edu div{grid-template-columns:minmax(0,1fr)}}
+
+footer{background:#0e0c22;padding:clamp(48px,7vw,80px) 0 32px;border-top:7px dashed var(--pad)}
+footer .wrap{display:grid;gap:24px}
+.mail{display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-size:clamp(18px,2.4vw,24px);font-family:var(--sans);font-weight:600}
+.small{font-size:13px;color:var(--mute);margin-top:24px}
+
+.dhero{padding:clamp(28px,5vw,56px) 0 clamp(24px,4vw,40px)}
+.dhero .wrap{display:grid;gap:14px}
+.back{color:var(--mute);text-decoration:none;font-size:15px;min-height:44px;display:inline-flex;align-items:center}
+.back:hover{color:var(--ink)}
+.dhero h1{font-size:clamp(28px,4vw,44px);line-height:1.15;max-width:24ch}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:8px}
+.facts div{background:var(--panel);border-radius:10px;padding:14px 16px}
+.facts dt{color:var(--mute);font-size:13px}.facts dd{margin:2px 0 0;font-size:15px}
+@media(max-width:700px){.facts{grid-template-columns:minmax(0,1fr)}}
+.gal{position:relative}
+.track{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:10px}
+.track figure{flex:0 0 min(86%,760px);scroll-snap-align:start;margin:0;background:var(--panel);border-radius:12px;overflow:hidden}
+.track img{width:100%;aspect-ratio:16/10;object-fit:contain;background:#fff;display:block}
+.track figcaption{padding:10px 14px;font-size:14px;color:var(--mute)}
+.track figcaption b{color:var(--pad);margin-right:6px}
+.gnav{display:flex;gap:8px;margin-top:10px}
+.gnav button{min-width:44px;min-height:44px;border-radius:8px;border:1.5px solid var(--line);background:none;color:var(--ink);font-size:18px;cursor:pointer}
+.gnav button:hover{border-color:var(--mute)}
+.block{display:grid;gap:12px}.block>*{max-width:820px}
+.block h2{font-size:clamp(22px,2.6vw,28px)}
+.steps{margin:0;padding-left:22px;display:grid;gap:14px}
+.steps>li b{display:block;font-size:17px}
+.steps ul{margin:6px 0 0;padding-left:18px;color:var(--mute)}
+.hero1{width:100%;max-height:520px;object-fit:contain;background:#fff;border-radius:12px}
+.res{display:flex;flex-wrap:wrap;gap:10px}.res .btn small{font-weight:400;color:inherit;opacity:.75;margin-left:8px}
+.cwrap{display:grid;grid-template-columns:minmax(0,280px) minmax(0,1fr);gap:24px;align-items:start}
+@media (max-width:900px){.cwrap{grid-template-columns:minmax(0,1fr)}}
+.ftree{background:var(--panel);border-radius:10px;padding:14px;display:grid;gap:2px;font-family:var(--mono);font-size:13px}
+@media (min-width:900px){.ftree{position:sticky;top:84px;max-height:calc(100vh - 110px);overflow:auto}}
+.ftree a{text-decoration:none;color:var(--mute);padding:5px 8px;border-radius:5px;overflow-wrap:anywhere}
+.ftree a:hover{background:var(--bg);color:var(--ink)}
+.ftree .dir{color:var(--pad);padding:10px 8px 2px;font-weight:500}
+.files{display:grid;gap:22px}
+.file{background:#100e26;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.file h3{font-family:var(--mono);font-weight:500;font-size:14px;padding:12px 16px;background:var(--panel);overflow-wrap:anywhere;display:flex;justify-content:space-between;gap:12px}
+.file h3 span{color:var(--mute);flex:none}
+.file pre{margin:0;padding:14px 16px;overflow:auto;max-height:640px;font:13px/1.55 var(--mono);color:#e6e3ff;tab-size:4}
+.dl{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}
+</style>
+</head>
+<body>
+<header><div class="wrap bar"><strong><i></i>정도헌</strong><nav aria-label="페이지 메뉴"><a href="../index.html#projects">프로젝트 목록</a><a href="../index.html#contact">연락처</a></nav></div></header>
+<main>
+<div class="dhero"><div class="wrap">
+<a class="back" href="smartcar.html">← 프로젝트 설명으로 돌아가기</a>
+<h1>FreeRTOS SmartCar 초음파 자율주행: 소스 코드</h1>
+<p style="color:var(--mute);font-size:17px;max-width:62ch">직접 작성한 소스 40개를 아래에서 바로 볼 수 있습니다. 프로젝트 전체 파일 168개는 zip으로 내려받을 수 있습니다.</p>
+<p style="color:var(--mute);font-size:15px">STM32 HAL 드라이버와 FreeRTOS 같은 제공 라이브러리는 화면에서 빼고, 내려받기 zip에만 넣었습니다.</p>
+<div class="dl"><a class="btn solid" href="../code/smartcar.zip" download>전체 코드 내려받기 (zip, 1.2MB)</a></div>
+</div></div>
+<section style="padding-top:0"><div class="wrap cwrap"><div class="ftree" role="navigation" aria-label="파일 목록"><div class="dir">Core/Inc/</div><a href="#f0">FreeRTOSConfig.h</a><a href="#f1">gpio.h</a><a href="#f2">i2c.h</a><a href="#f3">main.h</a><a href="#f4">stm32f4xx_hal_conf.h</a><a href="#f5">stm32f4xx_it.h</a><a href="#f6">tim.h</a><a href="#f7">usart.h</a><div class="dir">Core/Src/</div><a href="#f8">freertos.c</a><a href="#f9">gpio.c</a><a href="#f10">i2c.c</a><a href="#f11">main.c</a><a href="#f12">stm32f4xx_hal_msp.c</a><a href="#f13">stm32f4xx_hal_timebase_tim.c</a><a href="#f14">stm32f4xx_it.c</a><a href="#f15">tim.c</a><a href="#f16">usart.c</a><div class="dir">Core/Src/ap/</div><a href="#f17">message.c</a><a href="#f18">message.h</a><div class="dir">Core/Src/ap/task/auto_drive_task/</div><a href="#f19">auto_drive_task.c</a><a href="#f20">auto_drive_task.h</a><div class="dir">Core/Src/ap/task/button_task/</div><a href="#f21">button_task.c</a><a href="#f22">button_task.h</a><div class="dir">Core/Src/ap/task/comm_task/</div><a href="#f23">comm_task.c</a><a href="#f24">comm_task.h</a><div class="dir">Core/Src/ap/task/motor_control_task/</div><a href="#f25">motor_control_task.c</a><a href="#f26">motor_control_task.h</a><div class="dir">Core/Src/ap/task/sr04_task/</div><a href="#f27">sr04_task.c</a><a href="#f28">sr04_task.h</a><div class="dir">Core/Src/common/delay/</div><a href="#f29">delay.c</a><a href="#f30">delay.h</a><div class="dir">Core/Src/driver/HCSR04/</div><a href="#f31">HCSR04.c</a><a href="#f32">HCSR04.h</a><div class="dir">Core/Src/driver/button/</div><a href="#f33">button.c</a><a href="#f34">button.h</a><div class="dir">Core/Src/driver/dc_motor/</div><a href="#f35">dc_motor.c</a><a href="#f36">dc_motor.h</a><div class="dir">Core/Src/driver/lcd/</div><a href="#f37">lcd.c</a><a href="#f38">lcd.h</a><div class="dir">최상위</div><a href="#f39">261116_PROJECT_SmartCar_Team.ioc</a></div><div class="files"><article class="file" id="f0"><h3>261116_PROJECT_SmartCar_Team/Core/Inc/FreeRTOSConfig.h<span>143줄</span></h3><pre><code>/* USER CODE BEGIN Header */
+/*
+ * FreeRTOS Kernel V10.3.1
+ * Portion Copyright (C) 2017 Amazon.com, Inc. or its affiliates.  All Rights Reserved.
+ * Portion Copyright (C) 2019 StMicroelectronics, Inc.  All Rights Reserved.
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy of
+ * this software and associated documentation files (the &quot;Software&quot;), to deal in
+ * the Software without restriction, including without limitation the rights to
+ * use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of
+ * the Software, and to permit persons to whom the Software is furnished to do so,
+ * subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED &quot;AS IS&quot;, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+ * FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+ * COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
+ * IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
+ * CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+ *
+ * http://www.FreeRTOS.org
+ * http://aws.amazon.com/freertos
+ *
+ * 1 tab == 4 spaces!
+ */
+/* USER CODE END Header */
+
+#ifndef FREERTOS_CONFIG_H
+#define FREERTOS_CONFIG_H
+
+/*-----------------------------------------------------------
+ * Application specific definitions.
+ *
+ * These definitions should be adjusted for your particular hardware and
+ * application requirements.
+ *
+ * These parameters and more are described within the &#x27;configuration&#x27; section of the
+ * FreeRTOS API documentation available on the FreeRTOS.org web site.
+ *
+ * See http://www.freertos.org/a00110.html
+ *----------------------------------------------------------*/
+
+/* USER CODE BEGIN Includes */
+/* Section where include file can be added */
+/* USER CODE END Includes */
+
+/* Ensure definitions are only used by the compiler, and not by the assembler. */
+#if defined(__ICCARM__) || defined(__CC_ARM) || defined(__GNUC__)
+  #include &lt;stdint.h&gt;
+  extern uint32_t SystemCoreClock;
+#endif
+#define configENABLE_FPU                         0
+#define configENABLE_MPU                         0
+
+#define configUSE_PREEMPTION                     1
+#define configSUPPORT_STATIC_ALLOCATION          1
+#define configSUPPORT_DYNAMIC_ALLOCATION         1
+#define configUSE_IDLE_HOOK                      0
+#define configUSE_TICK_HOOK                      0
+#define configCPU_CLOCK_HZ                       ( SystemCoreClock )
+#define configTICK_RATE_HZ                       ((TickType_t)1000)
+#define configMAX_PRIORITIES                     ( 7 )
+#define configMINIMAL_STACK_SIZE                 ((uint16_t)128)
+#define configTOTAL_HEAP_SIZE                    ((size_t)15360)
+#define configMAX_TASK_NAME_LEN                  ( 16 )
+#define configUSE_16_BIT_TICKS                   0
+#define configUSE_MUTEXES                        1
+#define configQUEUE_REGISTRY_SIZE                8
+#define configUSE_PORT_OPTIMISED_TASK_SELECTION  1
+/* USER CODE BEGIN MESSAGE_BUFFER_LENGTH_TYPE */
+/* Defaults to size_t for backward compatibility, but can be changed
+   if lengths will always be less than the number of bytes in a size_t. */
+#define configMESSAGE_BUFFER_LENGTH_TYPE         size_t
+/* USER CODE END MESSAGE_BUFFER_LENGTH_TYPE */
+
+/* Co-routine definitions. */
+#define configUSE_CO_ROUTINES                    0
+#define configMAX_CO_ROUTINE_PRIORITIES          ( 2 )
+
+/* The following flag must be enabled only when using newlib */
+#define configUSE_NEWLIB_REENTRANT          1
+
+/* Set the following definitions to 1 to include the API function, or zero
+to exclude the API function. */
+#define INCLUDE_vTaskPrioritySet             1
+#define INCLUDE_uxTaskPriorityGet            1
+#define INCLUDE_vTaskDelete                  1
+#define INCLUDE_vTaskCleanUpResources        0
+#define INCLUDE_vTaskSuspend                 1
+#define INCLUDE_vTaskDelayUntil              0
+#define INCLUDE_vTaskDelay                   1
+#define INCLUDE_xTaskGetSchedulerState       1
+
+/* Cortex-M specific definitions. */
+#ifdef __NVIC_PRIO_BITS
+ /* __BVIC_PRIO_BITS will be specified when CMSIS is being used. */
+ #define configPRIO_BITS         __NVIC_PRIO_BITS
+#else
+ #define configPRIO_BITS         4
+#endif
+
+/* The lowest interrupt priority that can be used in a call to a &quot;set priority&quot;
+function. */
+#define configLIBRARY_LOWEST_INTERRUPT_PRIORITY   15
+
+/* The highest interrupt priority that can be used by any interrupt service
+routine that makes calls to interrupt safe FreeRTOS API functions.  DO NOT CALL
+INTERRUPT SAFE FREERTOS API FUNCTIONS FROM ANY INTERRUPT THAT HAS A HIGHER
+PRIORITY THAN THIS! (higher priorities are lower numeric values. */
+#define configLIBRARY_MAX_SYSCALL_INTERRUPT_PRIORITY 5
+
+/* Interrupt priorities used by the kernel port layer itself.  These are generic
+to all Cortex-M ports, and do not rely on any particular library functions. */
+#define configKERNEL_INTERRUPT_PRIORITY 		( configLIBRARY_LOWEST_INTERRUPT_PRIORITY &lt;&lt; (8 - configPRIO_BITS) )
+/* !!!! configMAX_SYSCALL_INTERRUPT_PRIORITY must not be set to zero !!!!
+See http://www.FreeRTOS.org/RTOS-Cortex-M3-M4.html. */
+#define configMAX_SYSCALL_INTERRUPT_PRIORITY 	( configLIBRARY_MAX_SYSCALL_INTERRUPT_PRIORITY &lt;&lt; (8 - configPRIO_BITS) )
+
+/* Normal assert() semantics without relying on the provision of an assert.h
+header file. */
+/* USER CODE BEGIN 1 */
+#define configASSERT( x ) if ((x) == 0) {taskDISABLE_INTERRUPTS(); for( ;; );}
+/* USER CODE END 1 */
+
+/* Definitions that map the FreeRTOS port interrupt handlers to their CMSIS
+standard names. */
+#define vPortSVCHandler    SVC_Handler
+#define xPortPendSVHandler PendSV_Handler
+
+/* IMPORTANT: This define is commented when used with STM32Cube firmware, when the timebase source is SysTick,
+              to prevent overwriting SysTick_Handler defined within STM32Cube HAL */
+
+#define xPortSysTickHandler SysTick_Handler
+
+/* USER CODE BEGIN Defines */
+/* Section where parameter definitions can be added (for instance, to override default ones in FreeRTOS.h) */
+/* USER CODE END Defines */
+
+#endif /* FREERTOS_CONFIG_H */
+</code></pre></article><article class="file" id="f1"><h3>261116_PROJECT_SmartCar_Team/Core/Inc/gpio.h<span>50줄</span></h3><pre><code>/* USER CODE BEGIN Header */
+/**
+  ******************************************************************************
+  * @file    gpio.h
+  * @brief   This file contains all the function prototypes for
+  *          the gpio.c file
+  ******************************************************************************
+  * @attention
+  *
+  * Copyright (c) 2026 STMicroelectronics.
+  * All rights reserved.
+  *
+  * This software is licensed under terms that can be found in the LICENSE file
+  * in the root directory of this software component.
+  * If no LICENSE file comes with this software, it is provided AS-IS.
+  *
+  ******************************************************************************
+  */
+/* USER CODE END Header */
+/* Define to prevent recursive inclusion -------------------------------------*/
+#ifndef __GPIO_H__
+#define __GPIO_H__
+
+#ifdef __cplusplus
+extern &quot;C&quot; {
+#endif
+
+/* Includes ------------------------------------------------------------------*/
+#include &quot;main.h&quot;
+
+/* USER CODE BEGIN Includes */
+
+/* USER CODE END Includes */
+
+/* USER CODE BEGIN Private defines */
+
+/* USER CODE END Private defines */
+
+void MX_GPIO_Init(void);
+
+/* USER CODE BEGIN Prototypes */
+
+/* USER CODE END Prototypes */
+
+#ifdef __cplusplus
+}
+#endif
+#endif /*__ GPIO_H__ */
+
+</code></pre></article><article class="file" id="f2"><h3>261116_PROJECT_SmartCar_Team/Core/Inc/i2c.h<span>53줄</span></h3><pre><code>/* USER CODE BEGIN Header */
+/**
+  ******************************************************************************
+  * @file    i2c.h
+  * @brief   This file contains all the function prototypes for
+  *          the i2c.c file
+  ******************************************************************************
+  * @attention
+  *
+  * Copyright (c) 2026 STMicroelectronics.
+  * All rights reserved.
+  *
+  * This software is licensed under terms that can be found in the LICENSE file
+  * in the root directory of this software component.
+  * If no LICENSE file comes with this software, it is provided AS-IS.
+  *
+  ******************************************************************************
+  */
+/* USER CODE END Header */
+/* Define to prevent recursive inclusion -------------------------------------*/
+#ifndef __I2C_H__
+#define __I2C_H__
+
+#ifdef __cplusplus
+extern &quot;C&quot; {
+#endif
+
+/* Includes ------------------------------------------------------------------*/
+#include &quot;main.h&quot;
+
+/* USER CODE BEGIN Includes */
+
+/* USER CODE END Includes */
+
+extern I2C_HandleTypeDef hi2c1;
+
+/* USER CODE BEGIN Private defines */
+
+/* USER CODE END Private defines */
+
+void MX_I2C1_Init(void);
+
+/* USER CODE BEGIN Prototypes */
+
+/* USER CODE END Prototypes */
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif /* __I2C_H__ */
+
+</code></pre></article><article class="file" id="f3"><h3>261116_PROJECT_SmartCar_Team/Core/Inc/main.h<span>70줄</span></h3><pre><code>/* USER CODE BEGIN Header */
+/**
+  ******************************************************************************
+  * @file           : main.h
+  * @brief          : Header for main.c file.
+  *                   This file contains the common defines of the application.
+  ******************************************************************************
+  * @attention
+  *
+  * Copyright (c) 2026 STMicroelectronics.
+  * All rights reserved.
+  *
+  * This software is licensed under terms that can be found in the LICENSE file
+  * in the root directory of this software component.
+  * If no LICENSE file comes with this software, it is provided AS-IS.
+  *
+  ******************************************************************************
+  */
+/* USER CODE END Header */
+
+/* Define to prevent recursive inclusion -------------------------------------*/
+#ifndef __MAIN_H
+#define __MAIN_H
+
+#ifdef __cplusplus
+extern &quot;C&quot; {
+#endif
+
+/* Includes ------------------------------------------------------------------*/
+#include &quot;stm32f4xx_hal.h&quot;
+
+/* Private includes ----------------------------------------------------------*/
+/* USER CODE BEGIN Includes */
+
+/* USER CODE END Includes */
+
+/* Exported types ------------------------------------------------------------*/
+/* USER CODE BEGIN ET */
+
+/* USER CODE END ET */
+
+/* Exported constants --------------------------------------------------------*/
+/* USER CODE BEGIN EC */
+
+/* USER CODE END EC */
+
+/* Exported macro ------------------------------------------------------------*/
+/* USER CODE BEGIN EM */
+
+/* USER CODE END EM */
+
+/* Exported functions prototypes ---------------------------------------------*/
+void Error_Handler(void);
+
+/* USER CODE BEGIN EFP */
+
+/* USER CODE END EFP */
+
+/* Private defines -----------------------------------------------------------*/
+
+/* USER CODE BEGIN Private defines */
+
+/* USER CODE END Private defines */
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif /* __MAIN_H */
+</code></pre></article><article class="file" id="f4"><h3>261116_PROJECT_SmartCar_Team/Core/Inc/stm32f4xx_hal_conf.h<span>496줄</span></h3><pre><code>/* USER CODE BEGIN Header */
+/**
+  ******************************************************************************
+  * @file    stm32f4xx_hal_conf_template.h
+  * @author  MCD Application Team
+  * @brief   HAL configuration template file.
+  *          This file should be copied to the application folder and renamed
+  *          to stm32f4xx_hal_conf.h.
+  ******************************************************************************
+  * @attention
+  *
+  * Copyright (c) 2017 STMicroelectronics.
+  * All rights reserved.
+  *
+  * This software is licensed under terms that can be found in the LICENSE file
+  * in the root directory of this software component.
+  * If no LICENSE file comes with this software, it is provided AS-IS.
+  *
+  ******************************************************************************
+  */
+/* USER CODE END Header */
+
+/* Define to prevent recursive inclusion -------------------------------------*/
+#ifndef __STM32F4xx_HAL_CONF_H
+#define __STM32F4xx_HAL_CONF_H
+
+#ifdef __cplusplus
+ extern &quot;C&quot; {
+#endif
+
+/* Exported types ------------------------------------------------------------*/
+/* Exported constants --------------------------------------------------------*/
+
+/* ########################## Module Selection ############################## */
+/**
+  * @brief This is the list of modules to be used in the HAL driver
+  */
+#define HAL_MODULE_ENABLED
+
+  /* #define HAL_CRYP_MODULE_ENABLED */
+/* #define HAL_ADC_MODULE_ENABLED */
+/* #define HAL_CAN_MODULE_ENABLED */
+/* #define HAL_CRC_MODULE_ENABLED */
+/* #define HAL_CAN_LEGACY_MODULE_ENABLED */
+/* #define HAL_DAC_MODULE_ENABLED */
+/* #define HAL_DCMI_MODULE_ENABLED */
+/* #define HAL_DMA2D_MODULE_ENABLED */
+/* #define HAL_ETH_MODULE_ENABLED */
+/* #define HAL_ETH_LEGACY_MODULE_ENABLED */
+/* #define HAL_NAND_MODULE_ENABLED */
+/* #define HAL_NOR_MODULE_ENABLED */
+/* #define HAL_PCCARD_MODULE_ENABLED */
+/* #define HAL_SRAM_MODULE_ENABLED */
+/* #define HAL_SDRAM_MODULE_ENABLED */
+/* #define HAL_HASH_MODULE_ENABLED */
+#define HAL_I2C_MODULE_ENABLED
+/* #define HAL_I2S_MODULE_ENABLED */
+/* #define HAL_IWDG_MODULE_ENABLED */
+/* #define HAL_LTDC_MODULE_ENABLED */
+/* #define HAL_RNG_MODULE_ENABLED */
+/* #define HAL_RTC_MODULE_ENABLED */
+/* #define HAL_SAI_MODULE_ENABLED */
+/* #define HAL_SD_MODULE_ENABLED */
+/* #define HAL_MMC_MODULE_ENABLED */
+/* #define HAL_SPI_MODULE_ENABLED */
+#define HAL_TIM_MODULE_ENABLED
+#define HAL_UART_MODULE_ENABLED
+/* #define HAL_USART_MODULE_ENABLED */
+/* #define HAL_IRDA_MODULE_ENABLED */
+/* #define HAL_SMARTCARD_MODULE_ENABLED */
+/* #define HAL_SMBUS_MODULE_ENABLED */
+/* #define HAL_WWDG_MODULE_ENABLED */
+/* #define HAL_PCD_MODULE_ENABLED */
+/* #define HAL_HCD_MODULE_ENABLED */
+/* #define HAL_DSI_MODULE_ENABLED */
+/* #define HAL_QSPI_MODULE_ENABLED */
+/* #define HAL_QSPI_MODULE_ENABLED */
+/* #define HAL_CEC_MODULE_ENABLED */
+/* #define HAL_FMPI2C_MODULE_ENABLED */
+/* #define HAL_FMPSMBUS_MODULE_ENABLED */
+/* #define HAL_SPDIFRX_MODULE_ENABLED */
+/* #define HAL_DFSDM_MODULE_ENABLED */
+/* #define HAL_LPTIM_MODULE_ENABLED */
+#define HAL_GPIO_MODULE_ENABLED
+#define HAL_EXTI_MODULE_ENABLED
+#define HAL_DMA_MODULE_ENABLED
+#define HAL_RCC_MODULE_ENABLED
+#define HAL_FLASH_MODULE_ENABLED
+#define HAL_PWR_MODULE_ENABLED
+#define HAL_CORTEX_MODULE_ENABLED
+
+/* ########################## HSE/HSI Values adaptation ##################### */
+/**
+  * @brief Adjust the value of External High Speed oscillator (HSE) used in your application.
+  *        This value is used by the RCC HAL module to compute the system frequency
+  *        (when HSE is used as system clock source, directly or through the PLL).
+  */
+#if !defined  (HSE_VALUE)
+  #define HSE_VALUE    8000000U /*!&lt; Value of the External oscillator in Hz */
+#endif /* HSE_VALUE */
+
+#if !defined  (HSE_STARTUP_TIMEOUT)
+  #define HSE_STARTUP_TIMEOUT    100U   /*!&lt; Time out for HSE start up, in ms */
+#endif /* HSE_STARTUP_TIMEOUT */
+
+/**
+  * @brief Internal High Speed oscillator (HSI) value.
+  *        This value is used by the RCC HAL module to compute the system frequency
+  *        (when HSI is used as system clock source, directly or through the PLL).
+  */
+#if !defined  (HSI_VALUE)
+  #define HSI_VALUE    ((uint32_t)16000000U) /*!&lt; Value of the Internal oscillator in Hz*/
+#endif /* HSI_VALUE */
+
+/**
+  * @brief Internal Low Speed oscillator (LSI) value.
+  */
+#if !defined  (LSI_VALUE)
+ #define LSI_VALUE  32000U       /*!&lt; LSI Typical Value in Hz*/
+#endif /* LSI_VALUE */                      /*!&lt; Value of the Internal Low Speed oscillator in Hz
+                                             The real value may vary depending on the variations
+                                             in voltage and temperature.*/
+/**
+  * @brief External Low Speed oscillator (LSE) value.
+  */
+#if !defined  (LSE_VALUE)
+ #define LSE_VALUE  32768U    /*!&lt; Value of the External Low Speed oscillator in Hz */
+#endif /* LSE_VALUE */
+
+#if !defined  (LSE_STARTUP_TIMEOUT)
+  #define LSE_STARTUP_TIMEOUT    5000U   /*!&lt; Time out for LSE start up, in ms */
+#endif /* LSE_STARTUP_TIMEOUT */
+
+/**
+  * @brief External clock source for I2S peripheral
+  *        This value is used by the I2S HAL module to compute the I2S clock source
+  *        frequency, this source is inserted directly through I2S_CKIN pad.
+  */
+#if !defined  (EXTERNAL_CLOCK_VALUE)
+  #define EXTERNAL_CLOCK_VALUE    12288000U /*!&lt; Value of the External audio frequency in Hz*/
+#endif /* EXTERNAL_CLOCK_VALUE */
+
+/* Tip: To avoid modifying this file each time you need to use different HSE,
+   ===  you can define the HSE value in your toolchain compiler preprocessor. */
+
+/* ########################### System Configuration ######################### */
+/**
+  * @brief This is the HAL system configuration section
+  */
+#define  VDD_VALUE		      3300U /*!&lt; Value of VDD in mv */
+#define  TICK_INT_PRIORITY            15U   /*!&lt; tick interrupt priority */
+#define  USE_RTOS                     0U
+#define  PREFETCH_ENABLE              1U
+#define  INSTRUCTION_CACHE_ENABLE     1U
+#define  DATA_CACHE_ENABLE            1U
+
+#define  USE_HAL_ADC_REGISTER_CALLBACKS         0U /* ADC register callback disabled       */
+#define  USE_HAL_CAN_REGISTER_CALLBACKS         0U /* CAN register callback disabled       */
+#define  USE_HAL_CEC_REGISTER_CALLBACKS         0U /* CEC register callback disabled       */
+#define  USE_HAL_CRYP_REGISTER_CALLBACKS        0U /* CRYP register callback disabled      */
+#define  USE_HAL_DAC_REGISTER_CALLBACKS         0U /* DAC register callback disabled       */
+#define  USE_HAL_DCMI_REGISTER_CALLBACKS        0U /* DCMI register callback disabled      */
+#define  USE_HAL_DFSDM_REGISTER_CALLBACKS       0U /* DFSDM register callback disabled     */
+#define  USE_HAL_DMA2D_REGISTER_CALLBACKS       0U /* DMA2D register callback disabled     */
+#define  USE_HAL_DSI_REGISTER_CALLBACKS         0U /* DSI register callback disabled       */
+#define  USE_HAL_ETH_REGISTER_CALLBACKS         0U /* ETH register callback disabled       */
+#define  USE_HAL_HASH_REGISTER_CALLBACKS        0U /* HASH register callback disabled      */
+#define  USE_HAL_HCD_REGISTER_CALLBACKS         0U /* HCD register callback disabled       */
+#define  USE_HAL_I2C_REGISTER_CALLBACKS         0U /* I2C register callback disabled       */
+#define  USE_HAL_FMPI2C_REGISTER_CALLBACKS      0U /* FMPI2C register callback disabled    */
+#define  USE_HAL_FMPSMBUS_REGISTER_CALLBACKS    0U /* FMPSMBUS register callback disabled  */
+#define  USE_HAL_I2S_REGISTER_CALLBACKS         0U /* I2S register callback disabled       */
+#define  USE_HAL_IRDA_REGISTER_CALLBACKS        0U /* IRDA register callback disabled      */
+#define  USE_HAL_LPTIM_REGISTER_CALLBACKS       0U /* LPTIM register callback disabled     */
+#define  USE_HAL_LTDC_REGISTER_CALLBACKS        0U /* LTDC register callback disabled      */
+#define  USE_HAL_MMC_REGISTER_CALLBACKS         0U /* MMC register callback disabled       */
+#define  USE_HAL_NAND_REGISTER_CALLBACKS        0U /* NAND register callback disabled      */
+#define  USE_HAL_NOR_REGISTER_CALLBACKS         0U /* NOR register callback disabled       */
+#define  USE_HAL_PCCARD_REGISTER_CALLBACKS      0U /* PCCARD register callback disabled    */
+#define  USE_HAL_PCD_REGISTER_CALLBACKS         0U /* PCD register callback disabled       */
+#define  USE_HAL_QSPI_REGISTER_CALLBACKS        0U /* QSPI register callback disabled      */
+#define  USE_HAL_RNG_REGISTER_CALLBACKS         0U /* RNG register callback disabled       */
+#define  USE_HAL_RTC_REGISTER_CALLBACKS         0U /* RTC register callback disabled       */
+#define  USE_HAL_SAI_REGISTER_CALLBACKS         0U /* SAI register callback disabled       */
+#define  USE_HAL_SD_REGISTER_CALLBACKS          0U /* SD register callback disabled        */
+#define  USE_HAL_SMARTCARD_REGISTER_CALLBACKS   0U /* SMARTCARD register callback disabled */
+#define  USE_HAL_SDRAM_REGISTER_CALLBACKS       0U /* SDRAM register callback disabled     */
+#define  USE_HAL_SRAM_REGISTER_CALLBACKS        0U /* SRAM register callback disabled      */
+#define  USE_HAL_SPDIFRX_REGISTER_CALLBACKS     0U /* SPDIFRX register callback disabled   */
+#define  USE_HAL_SMBUS_REGISTER_CALLBACKS       0U /* SMBUS register callback disabled     */
+#define  USE_HAL_SPI_REGISTER_CALLBACKS         0U /* SPI register callback disabled       */
+#define  USE_HAL_TIM_REGISTER_CALLBACKS         0U /* TIM register callback disabled       */
+#define  USE_HAL_UART_REGISTER_CALLBACKS        0U /* UART register callback disabled      */
+#define  USE_HAL_USART_REGISTER_CALLBACKS       0U /* USART register callback disabled     */
+#define  USE_HAL_WWDG_REGISTER_CALLBACKS        0U /* WWDG register callback disabled      */
+
+/* ########################## Assert Selection ############################## */
+/**
+  * @brief Uncomment the line below to expanse the &quot;assert_param&quot; macro in the
+  *        HAL drivers code
+  */
+/* #define USE_FULL_ASSERT    1U */
+
+/* ################## Ethernet peripheral configuration ##################### */
+
+/* Section 1 : Ethernet peripheral configuration */
+
+/* MAC ADDRESS: MAC_ADDR0:MAC_ADDR1:MAC_ADDR2:MAC_ADDR3:MAC_ADDR4:MAC_ADDR5 */
+#define MAC_ADDR0   2U
+#define MAC_ADDR1   0U
+#define MAC_ADDR2   0U
+#define MAC_ADDR3   0U
+#define MAC_ADDR4   0U
+#define MAC_ADDR5   0U
+
+/* Definition of the Ethernet driver buffers size and count */
+#define ETH_RX_BUF_SIZE                ETH_MAX_PACKET_SIZE /* buffer size for receive               */
+#define ETH_TX_BUF_SIZE                ETH_MAX_PACKET_SIZE /* buffer size for transmit              */
+#define ETH_RXBUFNB                    4U       /* 4 Rx buffers of size ETH_RX_BUF_SIZE  */
+#define ETH_TXBUFNB                    4U       /* 4 Tx buffers of size ETH_TX_BUF_SIZE  */
+
+/* Section 2: PHY configuration section */
+
+/* DP83848_PHY_ADDRESS Address*/
+#define DP83848_PHY_ADDRESS
+/* PHY Reset delay these values are based on a 1 ms Systick interrupt*/
+#define PHY_RESET_DELAY                 0x000000FFU
+/* PHY Configuration delay */
+#define PHY_CONFIG_DELAY                0x00000FFFU
+
+#define PHY_READ_TO                     0x0000FFFFU
+#define PHY_WRITE_TO                    0x0000FFFFU
+
+/* Section 3: Common PHY Registers */
+
+#define PHY_BCR                         ((uint16_t)0x0000U)    /*!&lt; Transceiver Basic Control Register   */
+#define PHY_BSR                         ((uint16_t)0x0001U)    /*!&lt; Transceiver Basic Status Register    */
+
+#define PHY_RESET                       ((uint16_t)0x8000U)  /*!&lt; PHY Reset */
+#define PHY_LOOPBACK                    ((uint16_t)0x4000U)  /*!&lt; Select loop-back mode */
+#define PHY_FULLDUPLEX_100M             ((uint16_t)0x2100U)  /*!&lt; Set the full-duplex mode at 100 Mb/s */
+#define PHY_HALFDUPLEX_100M             ((uint16_t)0x2000U)  /*!&lt; Set the half-duplex mode at 100 Mb/s */
+#define PHY_FULLDUPLEX_10M              ((uint16_t)0x0100U)  /*!&lt; Set the full-duplex mode at 10 Mb/s  */
+#define PHY_HALFDUPLEX_10M              ((uint16_t)0x0000U)  /*!&lt; Set the half-duplex mode at 10 Mb/s  */
+#define PHY_AUTONEGOTIATION             ((uint16_t)0x1000U)  /*!&lt; Enable auto-negotiation function     */
+#define PHY_RESTART_AUTONEGOTIATION     ((uint16_t)0x0200U)  /*!&lt; Restart auto-negotiation function    */
+#define PHY_POWERDOWN                   ((uint16_t)0x0800U)  /*!&lt; Select the power down mode           */
+#define PHY_ISOLATE                     ((uint16_t)0x0400U)  /*!&lt; Isolate PHY from MII                 */
+
+#define PHY_AUTONEGO_COMPLETE           ((uint16_t)0x0020U)  /*!&lt; Auto-Negotiation process completed   */
+#define PHY_LINKED_STATUS               ((uint16_t)0x0004U)  /*!&lt; Valid link established               */
+#define PHY_JABBER_DETECTION            ((uint16_t)0x0002U)  /*!&lt; Jabber condition detected            */
+
+/* Section 4: Extended PHY Registers */
+#define PHY_SR                          ((uint16_t))    /*!&lt; PHY status register Offset                      */
+
+#define PHY_SPEED_STATUS                ((uint16_t))  /*!&lt; PHY Speed mask                                  */
+#define PHY_DUPLEX_STATUS               ((uint16_t))  /*!&lt; PHY Duplex mask                                 */
+
+/* ################## SPI peripheral configuration ########################## */
+
+/* CRC FEATURE: Use to activate CRC feature inside HAL SPI Driver
+* Activated: CRC code is present inside driver
+* Deactivated: CRC code cleaned from driver
+*/
+
+#define USE_SPI_CRC                     0U
+
+/* Includes ------------------------------------------------------------------*/
+/**
+  * @brief Include module&#x27;s header file
+  */
+
+#ifdef HAL_RCC_MODULE_ENABLED
+  #include &quot;stm32f4xx_hal_rcc.h&quot;
+#endif /* HAL_RCC_MODULE_ENABLED */
+
+#ifdef HAL_GPIO_MODULE_ENABLED
+  #include &quot;stm32f4xx_hal_gpio.h&quot;
+#endif /* HAL_GPIO_MODULE_ENABLED */
+
+#ifdef HAL_EXTI_MODULE_ENABLED
+  #include &quot;stm32f4xx_hal_exti.h&quot;
+#endif /* HAL_EXTI_MODULE_ENABLED */
+
+#ifdef HAL_DMA_MODULE_ENABLED
+  #include &quot;stm32f4xx_hal_dma.h&quot;
+#endif /* HAL_DMA_MODULE_ENABLED */
+
+#ifdef HAL_CORTEX_MODULE_ENABLED
+  #include &quot;stm32f4xx_hal_cortex.h&quot;
+#endif /* HAL_CORTEX_MODULE_ENABLED */
+
+#ifdef HAL_ADC_MODULE_ENABLED
+  #include &quot;stm32f4xx_hal_adc.h&quot;
+#endif /* HAL_ADC_MODULE_ENABLED */
+
+#ifdef HAL_CAN_MODULE_ENABLED
+  #include &quot;stm32f4xx_hal_can.h&quot;
+#endif /* HAL_CAN_MODULE_ENABLED */
+
+#ifdef HAL_CAN_LEGACY_MODULE_ENABLED
+  #include &quot;stm32f4xx_hal_can_legacy.h&quot;
+#endif /* HAL_CAN_LEGACY_MODULE_ENABLED */
+
+#ifdef HAL_CRC_MODULE_ENABLED
+  #include &quot;stm32f4xx_hal_crc.h&quot;
+#endif /* HAL_CRC_MODULE_ENABLED */
+
+#ifdef HAL_CRYP_MODULE_ENABLED
+  #include &quot;stm32f4xx_hal_cryp.h&quot;
+#endif /* HAL_CRYP_MODULE_ENABLED */
+
+#ifdef HAL_DMA2D_MODULE_ENABLED
+  #include &quot;stm32f4xx_hal_dma2d.h&quot;
+#endif /* HAL_DMA2D_MODULE_ENABLED */
+
+#ifdef HAL_DAC_MODULE_ENABLED
+  #include &quot;stm32f4xx_hal_dac.h&quot;
+#endif /* HAL_DAC_MODULE_ENABLED */
+
+#ifdef HAL_DCMI_MODULE_ENABLED
+  #include &quot;stm32f4xx_hal_dcmi.h&quot;
+#endif /* HAL_DCMI_MODULE_ENABLED */
+
+#ifdef HAL_ETH_MODULE_ENABLED
+  #include &quot;stm32f4xx_hal_eth.h&quot;
+#endif /* HAL_ETH_MODULE_ENABLED */
+
+#ifdef HAL_ETH_LEGACY_MODULE_ENABLED
+  #include &quot;stm32f4xx_hal_eth_legacy.h&quot;
+#endif /* HAL_ETH_LEGACY_MODULE_ENABLED */
+
+#ifdef HAL_FLASH_MODULE_ENABLED
+  #include &quot;stm32f4xx_hal_flash.h&quot;
+#endif /* HAL_FLASH_MODULE_ENABLED */
+
+#ifdef HAL_SRAM_MODULE_ENABLED
+  #include &quot;stm32f4xx_hal_sram.h&quot;
+#endif /* HAL_SRAM_MODULE_ENABLED */
+
+#ifdef HAL_NOR_MODULE_ENABLED
+  #include &quot;stm32f4xx_hal_nor.h&quot;
+#endif /* HAL_NOR_MODULE_ENABLED */
+
+#ifdef HAL_NAND_MODULE_ENABLED
+  #include &quot;stm32f4xx_hal_nand.h&quot;
+#endif /* HAL_NAND_MODULE_ENABLED */
+
+#ifdef HAL_PCCARD_MODULE_ENABLED
+  #include &quot;stm32f4xx_hal_pccard.h&quot;
+#endif /* HAL_PCCARD_MODULE_ENABLED */
+
+#ifdef HAL_SDRAM_MODULE_ENABLED
+  #include &quot;stm32f4xx_hal_sdram.h&quot;
+#endif /* HAL_SDRAM_MODULE_ENABLED */
+
+#ifdef HAL_HASH_MODULE_ENABLED
+ #include &quot;stm32f4xx_hal_hash.h&quot;
+#endif /* HAL_HASH_MODULE_ENABLED */
+
+#ifdef HAL_I2C_MODULE_ENABLED
+ #include &quot;stm32f4xx_hal_i2c.h&quot;
+#endif /* HAL_I2C_MODULE_ENABLED */
+
+#ifdef HAL_SMBUS_MODULE_ENABLED
+ #include &quot;stm32f4xx_hal_smbus.h&quot;
+#endif /* HAL_SMBUS_MODULE_ENABLED */
+
+#ifdef HAL_I2S_MODULE_ENABLED
+ #include &quot;stm32f4xx_hal_i2s.h&quot;
+#endif /* HAL_I2S_MODULE_ENABLED */
+
+#ifdef HAL_IWDG_MODULE_ENABLED
+ #include &quot;stm32f4xx_hal_iwdg.h&quot;
+#endif /* HAL_IWDG_MODULE_ENABLED */
+
+#ifdef HAL_LTDC_MODULE_ENABLED
+ #include &quot;stm32f4xx_hal_ltdc.h&quot;
+#endif /* HAL_LTDC_MODULE_ENABLED */
+
+#ifdef HAL_PWR_MODULE_ENABLED
+ #include &quot;stm32f4xx_hal_pwr.h&quot;
+#endif /* HAL_PWR_MODULE_ENABLED */
+
+#ifdef HAL_RNG_MODULE_ENABLED
+ #include &quot;stm32f4xx_hal_rng.h&quot;
+#endif /* HAL_RNG_MODULE_ENABLED */
+
+#ifdef HAL_RTC_MODULE_ENABLED
+ #include &quot;stm32f4xx_hal_rtc.h&quot;
+#endif /* HAL_RTC_MODULE_ENABLED */
+
+#ifdef HAL_SAI_MODULE_ENABLED
+ #include &quot;stm32f4xx_hal_sai.h&quot;
+#endif /* HAL_SAI_MODULE_ENABLED */
+
+#ifdef HAL_SD_MODULE_ENABLED
+ #include &quot;stm32f4xx_hal_sd.h&quot;
+#endif /* HAL_SD_MODULE_ENABLED */
+
+#ifdef HAL_SPI_MODULE_ENABLED
+ #include &quot;stm32f4xx_hal_spi.h&quot;
+#endif /* HAL_SPI_MODULE_ENABLED */
+
+#ifdef HAL_TIM_MODULE_ENABLED
+ #include &quot;stm32f4xx_hal_tim.h&quot;
+#endif /* HAL_TIM_MODULE_ENABLED */
+
+#ifdef HAL_UART_MODULE_ENABLED
+ #include &quot;stm32f4xx_hal_uart.h&quot;
+#endif /* HAL_UART_MODULE_ENABLED */
+
+#ifdef HAL_USART_MODULE_ENABLED
+ #include &quot;stm32f4xx_hal_usart.h&quot;
+#endif /* HAL_USART_MODULE_ENABLED */
+
+#ifdef HAL_IRDA_MODULE_ENABLED
+ #include &quot;stm32f4xx_hal_irda.h&quot;
+#endif /* HAL_IRDA_MODULE_ENABLED */
+
+#ifdef HAL_SMARTCARD_MODULE_ENABLED
+ #include &quot;stm32f4xx_hal_smartcard.h&quot;
+#endif /* HAL_SMARTCARD_MODULE_ENABLED */
+
+#ifdef HAL_WWDG_MODULE_ENABLED
+ #include &quot;stm32f4xx_hal_wwdg.h&quot;
+#endif /* HAL_WWDG_MODULE_ENABLED */
+
+#ifdef HAL_PCD_MODULE_ENABLED
+ #include &quot;stm32f4xx_hal_pcd.h&quot;
+#endif /* HAL_PCD_MODULE_ENABLED */
+
+#ifdef HAL_HCD_MODULE_ENABLED
+ #include &quot;stm32f4xx_hal_hcd.h&quot;
+#endif /* HAL_HCD_MODULE_ENABLED */
+
+#ifdef HAL_DSI_MODULE_ENABLED
+ #include &quot;stm32f4xx_hal_dsi.h&quot;
+#endif /* HAL_DSI_MODULE_ENABLED */
+
+#ifdef HAL_QSPI_MODULE_ENABLED
+ #include &quot;stm32f4xx_hal_qspi.h&quot;
+#endif /* HAL_QSPI_MODULE_ENABLED */
+
+#ifdef HAL_CEC_MODULE_ENABLED
+ #include &quot;stm32f4xx_hal_cec.h&quot;
+#endif /* HAL_CEC_MODULE_ENABLED */
+
+#ifdef HAL_FMPI2C_MODULE_ENABLED
+ #include &quot;stm32f4xx_hal_fmpi2c.h&quot;
+#endif /* HAL_FMPI2C_MODULE_ENABLED */
+
+#ifdef HAL_FMPSMBUS_MODULE_ENABLED
+ #include &quot;stm32f4xx_hal_fmpsmbus.h&quot;
+#endif /* HAL_FMPSMBUS_MODULE_ENABLED */
+
+#ifdef HAL_SPDIFRX_MODULE_ENABLED
+ #include &quot;stm32f4xx_hal_spdifrx.h&quot;
+#endif /* HAL_SPDIFRX_MODULE_ENABLED */
+
+#ifdef HAL_DFSDM_MODULE_ENABLED
+ #include &quot;stm32f4xx_hal_dfsdm.h&quot;
+#endif /* HAL_DFSDM_MODULE_ENABLED */
+
+#ifdef HAL_LPTIM_MODULE_ENABLED
+ #include &quot;stm32f4xx_hal_lptim.h&quot;
+#endif /* HAL_LPTIM_MODULE_ENABLED */
+
+#ifdef HAL_MMC_MODULE_ENABLED
+ #include &quot;stm32f4xx_hal_mmc.h&quot;
+#endif /* HAL_MMC_MODULE_ENABLED */
+
+/* Exported macro ------------------------------------------------------------*/
+#ifdef  USE_FULL_ASSERT
+/**
+  * @brief  The assert_param macro is used for function&#x27;s parameters check.
+  * @param  expr If expr is false, it calls assert_failed function
+  *         which reports the name of the source file and the source
+  *         line number of the call that failed.
+  *         If expr is true, it returns no value.
+  * @retval None
+  */
+  #define assert_param(expr) ((expr) ? (void)0U : assert_failed((uint8_t *)__FILE__, __LINE__))
+/* Exported functions ------------------------------------------------------- */
+  void assert_failed(uint8_t* file, uint32_t line);
+#else
+  #define assert_param(expr) ((void)0U)
+#endif /* USE_FULL_ASSERT */
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif /* __STM32F4xx_HAL_CONF_H */
+</code></pre></article><article class="file" id="f5"><h3>261116_PROJECT_SmartCar_Team/Core/Inc/stm32f4xx_it.h<span>68줄</span></h3><pre><code>/* USER CODE BEGIN Header */
+/**
+  ******************************************************************************
+  * @file    stm32f4xx_it.h
+  * @brief   This file contains the headers of the interrupt handlers.
+  ******************************************************************************
+  * @attention
+  *
+  * Copyright (c) 2026 STMicroelectronics.
+  * All rights reserved.
+  *
+  * This software is licensed under terms that can be found in the LICENSE file
+  * in the root directory of this software component.
+  * If no LICENSE file comes with this software, it is provided AS-IS.
+  *
+  ******************************************************************************
+  */
+/* USER CODE END Header */
+
+/* Define to prevent recursive inclusion -------------------------------------*/
+#ifndef __STM32F4xx_IT_H
+#define __STM32F4xx_IT_H
+
+#ifdef __cplusplus
+extern &quot;C&quot; {
+#endif
+
+/* Private includes ----------------------------------------------------------*/
+/* USER CODE BEGIN Includes */
+
+/* USER CODE END Includes */
+
+/* Exported types ------------------------------------------------------------*/
+/* USER CODE BEGIN ET */
+
+/* USER CODE END ET */
+
+/* Exported constants --------------------------------------------------------*/
+/* USER CODE BEGIN EC */
+
+/* USER CODE END EC */
+
+/* Exported macro ------------------------------------------------------------*/
+/* USER CODE BEGIN EM */
+
+/* USER CODE END EM */
+
+/* Exported functions prototypes ---------------------------------------------*/
+void NMI_Handler(void);
+void HardFault_Handler(void);
+void MemManage_Handler(void);
+void BusFault_Handler(void);
+void UsageFault_Handler(void);
+void DebugMon_Handler(void);
+void TIM1_UP_TIM10_IRQHandler(void);
+void USART2_IRQHandler(void);
+void USART6_IRQHandler(void);
+void EXTI15_10_IRQHandler(void);
+/* USER CODE BEGIN EFP */
+
+/* USER CODE END EFP */
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif /* __STM32F4xx_IT_H */
+</code></pre></article><article class="file" id="f6"><h3>261116_PROJECT_SmartCar_Team/Core/Inc/tim.h<span>58줄</span></h3><pre><code>/* USER CODE BEGIN Header */
+/**
+  ******************************************************************************
+  * @file    tim.h
+  * @brief   This file contains all the function prototypes for
+  *          the tim.c file
+  ******************************************************************************
+  * @attention
+  *
+  * Copyright (c) 2026 STMicroelectronics.
+  * All rights reserved.
+  *
+  * This software is licensed under terms that can be found in the LICENSE file
+  * in the root directory of this software component.
+  * If no LICENSE file comes with this software, it is provided AS-IS.
+  *
+  ******************************************************************************
+  */
+/* USER CODE END Header */
+/* Define to prevent recursive inclusion -------------------------------------*/
+#ifndef __TIM_H__
+#define __TIM_H__
+
+#ifdef __cplusplus
+extern &quot;C&quot; {
+#endif
+
+/* Includes ------------------------------------------------------------------*/
+#include &quot;main.h&quot;
+
+/* USER CODE BEGIN Includes */
+
+/* USER CODE END Includes */
+
+extern TIM_HandleTypeDef htim2;
+
+extern TIM_HandleTypeDef htim3;
+
+/* USER CODE BEGIN Private defines */
+
+/* USER CODE END Private defines */
+
+void MX_TIM2_Init(void);
+void MX_TIM3_Init(void);
+
+void HAL_TIM_MspPostInit(TIM_HandleTypeDef *htim);
+
+/* USER CODE BEGIN Prototypes */
+
+/* USER CODE END Prototypes */
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif /* __TIM_H__ */
+
+</code></pre></article><article class="file" id="f7"><h3>261116_PROJECT_SmartCar_Team/Core/Inc/usart.h<span>56줄</span></h3><pre><code>/* USER CODE BEGIN Header */
+/**
+  ******************************************************************************
+  * @file    usart.h
+  * @brief   This file contains all the function prototypes for
+  *          the usart.c file
+  ******************************************************************************
+  * @attention
+  *
+  * Copyright (c) 2026 STMicroelectronics.
+  * All rights reserved.
+  *
+  * This software is licensed under terms that can be found in the LICENSE file
+  * in the root directory of this software component.
+  * If no LICENSE file comes with this software, it is provided AS-IS.
+  *
+  ******************************************************************************
+  */
+/* USER CODE END Header */
+/* Define to prevent recursive inclusion -------------------------------------*/
+#ifndef __USART_H__
+#define __USART_H__
+
+#ifdef __cplusplus
+extern &quot;C&quot; {
+#endif
+
+/* Includes ------------------------------------------------------------------*/
+#include &quot;main.h&quot;
+
+/* USER CODE BEGIN Includes */
+
+/* USER CODE END Includes */
+
+extern UART_HandleTypeDef huart2;
+
+extern UART_HandleTypeDef huart6;
+
+/* USER CODE BEGIN Private defines */
+
+/* USER CODE END Private defines */
+
+void MX_USART2_UART_Init(void);
+void MX_USART6_UART_Init(void);
+
+/* USER CODE BEGIN Prototypes */
+
+/* USER CODE END Prototypes */
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif /* __USART_H__ */
+
+</code></pre></article><article class="file" id="f8"><h3>261116_PROJECT_SmartCar_Team/Core/Src/freertos.c<span>271줄</span></h3><pre><code>/* USER CODE BEGIN Header */
+/**
+ ******************************************************************************
+ * File Name          : freertos.c
+ * Description        : Code for freertos applications
+ ******************************************************************************
+ * @attention
+ *
+ * Copyright (c) 2026 STMicroelectronics.
+ * All rights reserved.
+ *
+ * This software is licensed under terms that can be found in the LICENSE file
+ * in the root directory of this software component.
+ * If no LICENSE file comes with this software, it is provided AS-IS.
+ *
+ ******************************************************************************
+ */
+/* USER CODE END Header */
+
+/* Includes ------------------------------------------------------------------*/
+#include &quot;FreeRTOS.h&quot;
+#include &quot;task.h&quot;
+#include &quot;main.h&quot;
+#include &quot;cmsis_os.h&quot;
+
+/* Private includes ----------------------------------------------------------*/
+/* USER CODE BEGIN Includes */
+#include &quot;ap/task/button_task/button_task.h&quot;
+#include &quot;ap/task/motor_control_task/motor_control_task.h&quot;
+#include &quot;ap/task/comm_task/comm_task.h&quot;
+#include &quot;ap/task/sr04_task/sr04_task.h&quot;
+#include &quot;i2c.h&quot;
+#include &quot;driver/lcd/lcd.h&quot;
+#include &lt;stdio.h&gt;
+/* USER CODE END Includes */
+
+/* Private typedef -----------------------------------------------------------*/
+/* USER CODE BEGIN PTD */
+
+/* USER CODE END PTD */
+
+/* Private define ------------------------------------------------------------*/
+/* USER CODE BEGIN PD */
+
+/* USER CODE END PD */
+
+/* Private macro -------------------------------------------------------------*/
+/* USER CODE BEGIN PM */
+
+/* USER CODE END PM */
+
+/* Private variables ---------------------------------------------------------*/
+/* USER CODE BEGIN Variables */
+
+/* USER CODE END Variables */
+osThreadId defaultTaskHandle;
+osThreadId MotorTaskHandle;
+osThreadId ButtonTaskHandle;
+osThreadId CommTaskHandle;
+osThreadId Sr04TaskHandle;
+osMessageQId btnQueHandle;
+osMessageQId commQueueHandle;
+osMessageQId sr04QueHandle;
+osMutexId lcdMutexHandle;
+
+/* Private function prototypes -----------------------------------------------*/
+/* USER CODE BEGIN FunctionPrototypes */
+
+/* USER CODE END FunctionPrototypes */
+
+void StartDefaultTask(void const * argument);
+void StartMotorTask(void const * argument);
+void StartButtonTask(void const * argument);
+void StartCommTask(void const * argument);
+void StartSr04Task(void const * argument);
+
+void MX_FREERTOS_Init(void); /* (MISRA C 2004 rule 8.1) */
+
+/* GetIdleTaskMemory prototype (linked to static allocation support) */
+void vApplicationGetIdleTaskMemory( StaticTask_t **ppxIdleTaskTCBBuffer, StackType_t **ppxIdleTaskStackBuffer, uint32_t *pulIdleTaskStackSize );
+
+/* USER CODE BEGIN GET_IDLE_TASK_MEMORY */
+static StaticTask_t xIdleTaskTCBBuffer;
+static StackType_t xIdleStack[configMINIMAL_STACK_SIZE];
+
+void vApplicationGetIdleTaskMemory( StaticTask_t **ppxIdleTaskTCBBuffer, StackType_t **ppxIdleTaskStackBuffer, uint32_t *pulIdleTaskStackSize )
+{
+	*ppxIdleTaskTCBBuffer = &amp;xIdleTaskTCBBuffer;
+	*ppxIdleTaskStackBuffer = &amp;xIdleStack[0];
+	*pulIdleTaskStackSize = configMINIMAL_STACK_SIZE;
+	/* place for user code */
+}
+/* USER CODE END GET_IDLE_TASK_MEMORY */
+
+/**
+  * @brief  FreeRTOS initialization
+  * @param  None
+  * @retval None
+  */
+void MX_FREERTOS_Init(void) {
+  /* USER CODE BEGIN Init */
+
+  /* USER CODE END Init */
+  /* Create the mutex(es) */
+  /* definition and creation of lcdMutex */
+  osMutexDef(lcdMutex);
+  lcdMutexHandle = osMutexCreate(osMutex(lcdMutex));
+
+  /* USER CODE BEGIN RTOS_MUTEX */
+	/* add mutexes, ... */
+  /* USER CODE END RTOS_MUTEX */
+
+  /* USER CODE BEGIN RTOS_SEMAPHORES */
+	/* add semaphores, ... */
+  /* USER CODE END RTOS_SEMAPHORES */
+
+  /* USER CODE BEGIN RTOS_TIMERS */
+	/* start timers, add new ones, ... */
+  /* USER CODE END RTOS_TIMERS */
+
+  /* Create the queue(s) */
+  /* definition and creation of btnQue */
+  osMessageQDef(btnQue, 16, uint32_t);
+  btnQueHandle = osMessageCreate(osMessageQ(btnQue), NULL);
+
+  /* definition and creation of commQueue */
+  osMessageQDef(commQueue, 16, uint32_t);
+  commQueueHandle = osMessageCreate(osMessageQ(commQueue), NULL);
+
+  /* definition and creation of sr04Que */
+  osMessageQDef(sr04Que, 16, uint32_t);
+  sr04QueHandle = osMessageCreate(osMessageQ(sr04Que), NULL);
+
+  /* USER CODE BEGIN RTOS_QUEUES */
+	/* add queues, ... */
+  /* USER CODE END RTOS_QUEUES */
+
+  /* Create the thread(s) */
+  /* definition and creation of defaultTask */
+  osThreadDef(defaultTask, StartDefaultTask, osPriorityNormal, 0, 128);
+  defaultTaskHandle = osThreadCreate(osThread(defaultTask), NULL);
+
+  /* definition and creation of MotorTask */
+  osThreadDef(MotorTask, StartMotorTask, osPriorityNormal, 0, 128);
+  MotorTaskHandle = osThreadCreate(osThread(MotorTask), NULL);
+
+  /* definition and creation of ButtonTask */
+  osThreadDef(ButtonTask, StartButtonTask, osPriorityNormal, 0, 128);
+  ButtonTaskHandle = osThreadCreate(osThread(ButtonTask), NULL);
+
+  /* definition and creation of CommTask */
+  osThreadDef(CommTask, StartCommTask, osPriorityNormal, 0, 128);
+  CommTaskHandle = osThreadCreate(osThread(CommTask), NULL);
+
+  /* definition and creation of Sr04Task */
+  osThreadDef(Sr04Task, StartSr04Task, osPriorityNormal, 0, 128);
+  Sr04TaskHandle = osThreadCreate(osThread(Sr04Task), NULL);
+
+  /* USER CODE BEGIN RTOS_THREADS */
+	/* add threads, ... */
+  /* USER CODE END RTOS_THREADS */
+
+}
+
+/* USER CODE BEGIN Header_StartDefaultTask */
+/**
+ * @brief  Function implementing the defaultTask thread.
+ * @param  argument: Not used
+ * @retval None
+ */
+/* USER CODE END Header_StartDefaultTask */
+void StartDefaultTask(void const * argument)
+{
+  /* USER CODE BEGIN StartDefaultTask */
+	if (osMutexWait(lcdMutexHandle, osWaitForever) == osOK) {
+		Lcd_init(&amp;hi2c1);
+		osMutexRelease(lcdMutexHandle);
+	}
+	/* Infinite loop */
+	for(;;)
+	{
+		osDelay(1);
+	}
+  /* USER CODE END StartDefaultTask */
+}
+
+/* USER CODE BEGIN Header_StartMotorTask */
+/**
+ * @brief Function implementing the MotorTask thread.
+ * @param argument: Not used
+ * @retval None
+ */
+/* USER CODE END Header_StartMotorTask */
+void StartMotorTask(void const * argument)
+{
+  /* USER CODE BEGIN StartMotorTask */
+	motor_control_task_init();
+	/* Infinite loop */
+	for(;;)
+	{
+		motor_control_task();
+		osDelay(motor_control_task_period_ms());
+	}
+  /* USER CODE END StartMotorTask */
+}
+
+/* USER CODE BEGIN Header_StartButtonTask */
+/**
+ * @brief Function implementing the ButtonTask thread.
+ * @param argument: Not used
+ * @retval None
+ */
+/* USER CODE END Header_StartButtonTask */
+void StartButtonTask(void const * argument)
+{
+  /* USER CODE BEGIN StartButtonTask */
+	button_task_init();
+	/* Infinite loop */
+	for(;;)
+	{
+		button_task();
+		osDelay(10);
+	}
+  /* USER CODE END StartButtonTask */
+}
+
+/* USER CODE BEGIN Header_StartCommTask */
+/**
+ * @brief Function implementing the CommTask thread.
+ * @param argument: Not used
+ * @retval None
+ */
+/* USER CODE END Header_StartCommTask */
+void StartCommTask(void const * argument)
+{
+  /* USER CODE BEGIN StartCommTask */
+	comm_task_init();
+	/* Infinite loop */
+	for(;;)
+	{
+		comm_task();
+		osDelay(1);
+	}
+  /* USER CODE END StartCommTask */
+}
+
+/* USER CODE BEGIN Header_StartSr04Task */
+/**
+* @brief Function implementing the Sr04Task thread.
+* @param argument: Not used
+* @retval None
+*/
+/* USER CODE END Header_StartSr04Task */
+void StartSr04Task(void const * argument)
+{
+  /* USER CODE BEGIN StartSr04Task */
+	sr04_task_init();
+	/* Infinite loop */
+	for(;;)
+	{
+		sr04_task();
+		osDelay(SR04_TASK_PERIOD_MS);
+	}
+  /* USER CODE END StartSr04Task */
+}
+
+/* Private application code --------------------------------------------------*/
+/* USER CODE BEGIN Application */
+
+/* USER CODE END Application */
+</code></pre></article><article class="file" id="f9"><h3>261116_PROJECT_SmartCar_Team/Core/Src/gpio.c<span>94줄</span></h3><pre><code>/* USER CODE BEGIN Header */
+/**
+  ******************************************************************************
+  * @file    gpio.c
+  * @brief   This file provides code for the configuration
+  *          of all used GPIO pins.
+  ******************************************************************************
+  * @attention
+  *
+  * Copyright (c) 2026 STMicroelectronics.
+  * All rights reserved.
+  *
+  * This software is licensed under terms that can be found in the LICENSE file
+  * in the root directory of this software component.
+  * If no LICENSE file comes with this software, it is provided AS-IS.
+  *
+  ******************************************************************************
+  */
+/* USER CODE END Header */
+
+/* Includes ------------------------------------------------------------------*/
+#include &quot;gpio.h&quot;
+
+/* USER CODE BEGIN 0 */
+
+/* USER CODE END 0 */
+
+/*----------------------------------------------------------------------------*/
+/* Configure GPIO                                                             */
+/*----------------------------------------------------------------------------*/
+/* USER CODE BEGIN 1 */
+
+/* USER CODE END 1 */
+
+/** Configure pins as
+        * Analog
+        * Input
+        * Output
+        * EVENT_OUT
+        * EXTI
+*/
+void MX_GPIO_Init(void)
+{
+
+  GPIO_InitTypeDef GPIO_InitStruct = {0};
+
+  /* GPIO Ports Clock Enable */
+  __HAL_RCC_GPIOH_CLK_ENABLE();
+  __HAL_RCC_GPIOC_CLK_ENABLE();
+  __HAL_RCC_GPIOA_CLK_ENABLE();
+  __HAL_RCC_GPIOB_CLK_ENABLE();
+
+  /*Configure GPIO pin Output Level */
+  HAL_GPIO_WritePin(GPIOA, GPIO_PIN_5|GPIO_PIN_6|GPIO_PIN_7, GPIO_PIN_RESET);
+
+  /*Configure GPIO pin Output Level */
+  HAL_GPIO_WritePin(GPIOB, GPIO_PIN_10|GPIO_PIN_4|GPIO_PIN_5|GPIO_PIN_6, GPIO_PIN_RESET);
+
+  /*Configure GPIO pins : PC0 PC1 PC2 */
+  GPIO_InitStruct.Pin = GPIO_PIN_0|GPIO_PIN_1|GPIO_PIN_2;
+  GPIO_InitStruct.Mode = GPIO_MODE_INPUT;
+  GPIO_InitStruct.Pull = GPIO_NOPULL;
+  HAL_GPIO_Init(GPIOC, &amp;GPIO_InitStruct);
+
+  /*Configure GPIO pins : PA5 PA6 PA7 */
+  GPIO_InitStruct.Pin = GPIO_PIN_5|GPIO_PIN_6|GPIO_PIN_7;
+  GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
+  GPIO_InitStruct.Pull = GPIO_NOPULL;
+  GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
+  HAL_GPIO_Init(GPIOA, &amp;GPIO_InitStruct);
+
+  /*Configure GPIO pins : PB10 PB4 PB5 PB6 */
+  GPIO_InitStruct.Pin = GPIO_PIN_10|GPIO_PIN_4|GPIO_PIN_5|GPIO_PIN_6;
+  GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
+  GPIO_InitStruct.Pull = GPIO_NOPULL;
+  GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
+  HAL_GPIO_Init(GPIOB, &amp;GPIO_InitStruct);
+
+  /*Configure GPIO pins : PB13 PB14 PB15 */
+  GPIO_InitStruct.Pin = GPIO_PIN_13|GPIO_PIN_14|GPIO_PIN_15;
+  GPIO_InitStruct.Mode = GPIO_MODE_IT_RISING_FALLING;
+  GPIO_InitStruct.Pull = GPIO_NOPULL;
+  HAL_GPIO_Init(GPIOB, &amp;GPIO_InitStruct);
+
+  /* EXTI interrupt init*/
+  HAL_NVIC_SetPriority(EXTI15_10_IRQn, 5, 0);
+  HAL_NVIC_EnableIRQ(EXTI15_10_IRQn);
+
+}
+
+/* USER CODE BEGIN 2 */
+
+/* USER CODE END 2 */
+</code></pre></article><article class="file" id="f10"><h3>261116_PROJECT_SmartCar_Team/Core/Src/i2c.c<span>118줄</span></h3><pre><code>/* USER CODE BEGIN Header */
+/**
+  ******************************************************************************
+  * @file    i2c.c
+  * @brief   This file provides code for the configuration
+  *          of the I2C instances.
+  ******************************************************************************
+  * @attention
+  *
+  * Copyright (c) 2026 STMicroelectronics.
+  * All rights reserved.
+  *
+  * This software is licensed under terms that can be found in the LICENSE file
+  * in the root directory of this software component.
+  * If no LICENSE file comes with this software, it is provided AS-IS.
+  *
+  ******************************************************************************
+  */
+/* USER CODE END Header */
+/* Includes ------------------------------------------------------------------*/
+#include &quot;i2c.h&quot;
+
+/* USER CODE BEGIN 0 */
+
+/* USER CODE END 0 */
+
+I2C_HandleTypeDef hi2c1;
+
+/* I2C1 init function */
+void MX_I2C1_Init(void)
+{
+
+  /* USER CODE BEGIN I2C1_Init 0 */
+
+  /* USER CODE END I2C1_Init 0 */
+
+  /* USER CODE BEGIN I2C1_Init 1 */
+
+  /* USER CODE END I2C1_Init 1 */
+  hi2c1.Instance = I2C1;
+  hi2c1.Init.ClockSpeed = 100000;
+  hi2c1.Init.DutyCycle = I2C_DUTYCYCLE_2;
+  hi2c1.Init.OwnAddress1 = 0;
+  hi2c1.Init.AddressingMode = I2C_ADDRESSINGMODE_7BIT;
+  hi2c1.Init.DualAddressMode = I2C_DUALADDRESS_DISABLE;
+  hi2c1.Init.OwnAddress2 = 0;
+  hi2c1.Init.GeneralCallMode = I2C_GENERALCALL_DISABLE;
+  hi2c1.Init.NoStretchMode = I2C_NOSTRETCH_DISABLE;
+  if (HAL_I2C_Init(&amp;hi2c1) != HAL_OK)
+  {
+    Error_Handler();
+  }
+  /* USER CODE BEGIN I2C1_Init 2 */
+
+  /* USER CODE END I2C1_Init 2 */
+
+}
+
+void HAL_I2C_MspInit(I2C_HandleTypeDef* i2cHandle)
+{
+
+  GPIO_InitTypeDef GPIO_InitStruct = {0};
+  if(i2cHandle-&gt;Instance==I2C1)
+  {
+  /* USER CODE BEGIN I2C1_MspInit 0 */
+
+  /* USER CODE END I2C1_MspInit 0 */
+
+    __HAL_RCC_GPIOB_CLK_ENABLE();
+    /**I2C1 GPIO Configuration
+    PB8     ------&gt; I2C1_SCL
+    PB9     ------&gt; I2C1_SDA
+    */
+    GPIO_InitStruct.Pin = GPIO_PIN_8|GPIO_PIN_9;
+    GPIO_InitStruct.Mode = GPIO_MODE_AF_OD;
+    GPIO_InitStruct.Pull = GPIO_NOPULL;
+    GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_VERY_HIGH;
+    GPIO_InitStruct.Alternate = GPIO_AF4_I2C1;
+    HAL_GPIO_Init(GPIOB, &amp;GPIO_InitStruct);
+
+    /* I2C1 clock enable */
+    __HAL_RCC_I2C1_CLK_ENABLE();
+  /* USER CODE BEGIN I2C1_MspInit 1 */
+
+  /* USER CODE END I2C1_MspInit 1 */
+  }
+}
+
+void HAL_I2C_MspDeInit(I2C_HandleTypeDef* i2cHandle)
+{
+
+  if(i2cHandle-&gt;Instance==I2C1)
+  {
+  /* USER CODE BEGIN I2C1_MspDeInit 0 */
+
+  /* USER CODE END I2C1_MspDeInit 0 */
+    /* Peripheral clock disable */
+    __HAL_RCC_I2C1_CLK_DISABLE();
+
+    /**I2C1 GPIO Configuration
+    PB8     ------&gt; I2C1_SCL
+    PB9     ------&gt; I2C1_SDA
+    */
+    HAL_GPIO_DeInit(GPIOB, GPIO_PIN_8);
+
+    HAL_GPIO_DeInit(GPIOB, GPIO_PIN_9);
+
+  /* USER CODE BEGIN I2C1_MspDeInit 1 */
+
+  /* USER CODE END I2C1_MspDeInit 1 */
+  }
+}
+
+/* USER CODE BEGIN 1 */
+
+/* USER CODE END 1 */
+
+</code></pre></article><article class="file" id="f11"><h3>261116_PROJECT_SmartCar_Team/Core/Src/main.c<span>223줄</span></h3><pre><code>/* USER CODE BEGIN Header */
+/**
+  ******************************************************************************
+  * @file           : main.c
+  * @brief          : Main program body
+  ******************************************************************************
+  * @attention
+  *
+  * Copyright (c) 2026 STMicroelectronics.
+  * All rights reserved.
+  *
+  * This software is licensed under terms that can be found in the LICENSE file
+  * in the root directory of this software component.
+  * If no LICENSE file comes with this software, it is provided AS-IS.
+  *
+  ******************************************************************************
+  */
+/* USER CODE END Header */
+/* Includes ------------------------------------------------------------------*/
+#include &quot;main.h&quot;
+#include &quot;cmsis_os.h&quot;
+#include &quot;i2c.h&quot;
+#include &quot;tim.h&quot;
+#include &quot;usart.h&quot;
+#include &quot;gpio.h&quot;
+
+/* Private includes ----------------------------------------------------------*/
+/* USER CODE BEGIN Includes */
+
+/* USER CODE END Includes */
+
+/* Private typedef -----------------------------------------------------------*/
+/* USER CODE BEGIN PTD */
+
+/* USER CODE END PTD */
+
+/* Private define ------------------------------------------------------------*/
+/* USER CODE BEGIN PD */
+
+/* USER CODE END PD */
+
+/* Private macro -------------------------------------------------------------*/
+/* USER CODE BEGIN PM */
+
+/* USER CODE END PM */
+
+/* Private variables ---------------------------------------------------------*/
+
+/* USER CODE BEGIN PV */
+
+/* USER CODE END PV */
+
+/* Private function prototypes -----------------------------------------------*/
+void SystemClock_Config(void);
+void MX_FREERTOS_Init(void);
+/* USER CODE BEGIN PFP */
+
+/* USER CODE END PFP */
+
+/* Private user code ---------------------------------------------------------*/
+/* USER CODE BEGIN 0 */
+
+/* USER CODE END 0 */
+
+/**
+  * @brief  The application entry point.
+  * @retval int
+  */
+int main(void)
+{
+
+  /* USER CODE BEGIN 1 */
+
+  /* USER CODE END 1 */
+
+  /* MCU Configuration--------------------------------------------------------*/
+
+  /* Reset of all peripherals, Initializes the Flash interface and the Systick. */
+  HAL_Init();
+
+  /* USER CODE BEGIN Init */
+
+  /* USER CODE END Init */
+
+  /* Configure the system clock */
+  SystemClock_Config();
+
+  /* USER CODE BEGIN SysInit */
+
+  /* USER CODE END SysInit */
+
+  /* Initialize all configured peripherals */
+  MX_GPIO_Init();
+  MX_TIM3_Init();
+  MX_USART2_UART_Init();
+  MX_I2C1_Init();
+  MX_TIM2_Init();
+  MX_USART6_UART_Init();
+  /* USER CODE BEGIN 2 */
+
+  /* USER CODE END 2 */
+
+  /* Call init function for freertos objects (in cmsis_os2.c) */
+  MX_FREERTOS_Init();
+
+  /* Start scheduler */
+  osKernelStart();
+
+  /* We should never get here as control is now taken by the scheduler */
+
+  /* Infinite loop */
+  /* USER CODE BEGIN WHILE */
+  while (1)
+  {
+    /* USER CODE END WHILE */
+
+    /* USER CODE BEGIN 3 */
+  }
+  /* USER CODE END 3 */
+}
+
+/**
+  * @brief System Clock Configuration
+  * @retval None
+  */
+void SystemClock_Config(void)
+{
+  RCC_OscInitTypeDef RCC_OscInitStruct = {0};
+  RCC_ClkInitTypeDef RCC_ClkInitStruct = {0};
+
+  /** Configure the main internal regulator output voltage
+  */
+  __HAL_RCC_PWR_CLK_ENABLE();
+  __HAL_PWR_VOLTAGESCALING_CONFIG(PWR_REGULATOR_VOLTAGE_SCALE1);
+
+  /** Initializes the RCC Oscillators according to the specified parameters
+  * in the RCC_OscInitTypeDef structure.
+  */
+  RCC_OscInitStruct.OscillatorType = RCC_OSCILLATORTYPE_HSE;
+  RCC_OscInitStruct.HSEState = RCC_HSE_ON;
+  RCC_OscInitStruct.PLL.PLLState = RCC_PLL_ON;
+  RCC_OscInitStruct.PLL.PLLSource = RCC_PLLSOURCE_HSE;
+  RCC_OscInitStruct.PLL.PLLM = 4;
+  RCC_OscInitStruct.PLL.PLLN = 100;
+  RCC_OscInitStruct.PLL.PLLP = RCC_PLLP_DIV2;
+  RCC_OscInitStruct.PLL.PLLQ = 4;
+  if (HAL_RCC_OscConfig(&amp;RCC_OscInitStruct) != HAL_OK)
+  {
+    Error_Handler();
+  }
+
+  /** Initializes the CPU, AHB and APB buses clocks
+  */
+  RCC_ClkInitStruct.ClockType = RCC_CLOCKTYPE_HCLK|RCC_CLOCKTYPE_SYSCLK
+                              |RCC_CLOCKTYPE_PCLK1|RCC_CLOCKTYPE_PCLK2;
+  RCC_ClkInitStruct.SYSCLKSource = RCC_SYSCLKSOURCE_PLLCLK;
+  RCC_ClkInitStruct.AHBCLKDivider = RCC_SYSCLK_DIV1;
+  RCC_ClkInitStruct.APB1CLKDivider = RCC_HCLK_DIV2;
+  RCC_ClkInitStruct.APB2CLKDivider = RCC_HCLK_DIV1;
+
+  if (HAL_RCC_ClockConfig(&amp;RCC_ClkInitStruct, FLASH_LATENCY_3) != HAL_OK)
+  {
+    Error_Handler();
+  }
+}
+
+/* USER CODE BEGIN 4 */
+
+/* USER CODE END 4 */
+
+/**
+  * @brief  Period elapsed callback in non blocking mode
+  * @note   This function is called  when TIM10 interrupt took place, inside
+  * HAL_TIM_IRQHandler(). It makes a direct call to HAL_IncTick() to increment
+  * a global variable &quot;uwTick&quot; used as application time base.
+  * @param  htim : TIM handle
+  * @retval None
+  */
+void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
+{
+  /* USER CODE BEGIN Callback 0 */
+
+  /* USER CODE END Callback 0 */
+  if (htim-&gt;Instance == TIM10)
+  {
+    HAL_IncTick();
+  }
+  /* USER CODE BEGIN Callback 1 */
+
+  /* USER CODE END Callback 1 */
+}
+
+/**
+  * @brief  This function is executed in case of error occurrence.
+  * @retval None
+  */
+void Error_Handler(void)
+{
+  /* USER CODE BEGIN Error_Handler_Debug */
+  /* User can add his own implementation to report the HAL error return state */
+  __disable_irq();
+  while (1)
+  {
+  }
+  /* USER CODE END Error_Handler_Debug */
+}
+#ifdef USE_FULL_ASSERT
+/**
+  * @brief  Reports the name of the source file and the source line number
+  *         where the assert_param error has occurred.
+  * @param  file: pointer to the source file name
+  * @param  line: assert_param error line source number
+  * @retval None
+  */
+void assert_failed(uint8_t *file, uint32_t line)
+{
+  /* USER CODE BEGIN 6 */
+  /* User can add his own implementation to report the file name and line number,
+     ex: printf(&quot;Wrong parameters value: file %s on line %d\r\n&quot;, file, line) */
+  /* USER CODE END 6 */
+}
+#endif /* USE_FULL_ASSERT */
+</code></pre></article><article class="file" id="f12"><h3>261116_PROJECT_SmartCar_Team/Core/Src/stm32f4xx_hal_msp.c<span>84줄</span></h3><pre><code>/* USER CODE BEGIN Header */
+/**
+  ******************************************************************************
+  * @file         stm32f4xx_hal_msp.c
+  * @brief        This file provides code for the MSP Initialization
+  *               and de-Initialization codes.
+  ******************************************************************************
+  * @attention
+  *
+  * Copyright (c) 2026 STMicroelectronics.
+  * All rights reserved.
+  *
+  * This software is licensed under terms that can be found in the LICENSE file
+  * in the root directory of this software component.
+  * If no LICENSE file comes with this software, it is provided AS-IS.
+  *
+  ******************************************************************************
+  */
+/* USER CODE END Header */
+/* Includes ------------------------------------------------------------------*/
+#include &quot;main.h&quot;
+/* USER CODE BEGIN Includes */
+
+/* USER CODE END Includes */
+
+/* Private typedef -----------------------------------------------------------*/
+/* USER CODE BEGIN TD */
+
+/* USER CODE END TD */
+
+/* Private define ------------------------------------------------------------*/
+/* USER CODE BEGIN Define */
+
+/* USER CODE END Define */
+
+/* Private macro -------------------------------------------------------------*/
+/* USER CODE BEGIN Macro */
+
+/* USER CODE END Macro */
+
+/* Private variables ---------------------------------------------------------*/
+/* USER CODE BEGIN PV */
+
+/* USER CODE END PV */
+
+/* Private function prototypes -----------------------------------------------*/
+/* USER CODE BEGIN PFP */
+
+/* USER CODE END PFP */
+
+/* External functions --------------------------------------------------------*/
+/* USER CODE BEGIN ExternalFunctions */
+
+/* USER CODE END ExternalFunctions */
+
+/* USER CODE BEGIN 0 */
+
+/* USER CODE END 0 */
+/**
+  * Initializes the Global MSP.
+  */
+void HAL_MspInit(void)
+{
+
+  /* USER CODE BEGIN MspInit 0 */
+
+  /* USER CODE END MspInit 0 */
+
+  __HAL_RCC_SYSCFG_CLK_ENABLE();
+  __HAL_RCC_PWR_CLK_ENABLE();
+
+  /* System interrupt init*/
+  /* PendSV_IRQn interrupt configuration */
+  HAL_NVIC_SetPriority(PendSV_IRQn, 15, 0);
+
+  /* USER CODE BEGIN MspInit 1 */
+
+  /* USER CODE END MspInit 1 */
+}
+
+/* USER CODE BEGIN 1 */
+
+/* USER CODE END 1 */
+</code></pre></article><article class="file" id="f13"><h3>261116_PROJECT_SmartCar_Team/Core/Src/stm32f4xx_hal_timebase_tim.c<span>130줄</span></h3><pre><code>/* USER CODE BEGIN Header */
+/**
+  ******************************************************************************
+  * @file    stm32f4xx_hal_timebase_tim.c
+  * @brief   HAL time base based on the hardware TIM.
+  ******************************************************************************
+  * @attention
+  *
+  * Copyright (c) 2026 STMicroelectronics.
+  * All rights reserved.
+  *
+  * This software is licensed under terms that can be found in the LICENSE file
+  * in the root directory of this software component.
+  * If no LICENSE file comes with this software, it is provided AS-IS.
+  *
+  ******************************************************************************
+  */
+/* USER CODE END Header */
+
+/* Includes ------------------------------------------------------------------*/
+#include &quot;stm32f4xx_hal.h&quot;
+#include &quot;stm32f4xx_hal_tim.h&quot;
+
+/* Private typedef -----------------------------------------------------------*/
+/* Private define ------------------------------------------------------------*/
+/* Private macro -------------------------------------------------------------*/
+/* Private variables ---------------------------------------------------------*/
+TIM_HandleTypeDef        htim10;
+/* Private function prototypes -----------------------------------------------*/
+/* Private functions ---------------------------------------------------------*/
+
+/**
+  * @brief  This function configures the TIM10 as a time base source.
+  *         The time source is configured  to have 1ms time base with a dedicated
+  *         Tick interrupt priority.
+  * @note   This function is called  automatically at the beginning of program after
+  *         reset by HAL_Init() or at any time when clock is configured, by HAL_RCC_ClockConfig().
+  * @param  TickPriority: Tick interrupt priority.
+  * @retval HAL status
+  */
+HAL_StatusTypeDef HAL_InitTick(uint32_t TickPriority)
+{
+  RCC_ClkInitTypeDef    clkconfig;
+  uint32_t              uwTimclock = 0U;
+
+  uint32_t              uwPrescalerValue = 0U;
+  uint32_t              pFLatency;
+
+  HAL_StatusTypeDef     status;
+
+  /* Enable TIM10 clock */
+  __HAL_RCC_TIM10_CLK_ENABLE();
+
+  /* Get clock configuration */
+  HAL_RCC_GetClockConfig(&amp;clkconfig, &amp;pFLatency);
+
+  /* Compute TIM10 clock */
+      uwTimclock = HAL_RCC_GetPCLK2Freq();
+
+  /* Compute the prescaler value to have TIM10 counter clock equal to 1MHz */
+  uwPrescalerValue = (uint32_t) ((uwTimclock / 1000000U) - 1U);
+
+  /* Initialize TIM10 */
+  htim10.Instance = TIM10;
+
+  /* Initialize TIMx peripheral as follow:
+   * Period = [(TIM10CLK/1000) - 1]. to have a (1/1000) s time base.
+   * Prescaler = (uwTimclock/1000000 - 1) to have a 1MHz counter clock.
+   * ClockDivision = 0
+   * Counter direction = Up
+   */
+  htim10.Init.Period = (1000000U / 1000U) - 1U;
+  htim10.Init.Prescaler = uwPrescalerValue;
+  htim10.Init.ClockDivision = 0;
+  htim10.Init.CounterMode = TIM_COUNTERMODE_UP;
+  htim10.Init.AutoReloadPreload = TIM_AUTORELOAD_PRELOAD_DISABLE;
+
+  status = HAL_TIM_Base_Init(&amp;htim10);
+  if (status == HAL_OK)
+  {
+
+    /* Start the TIM time Base generation in interrupt mode */
+    status = HAL_TIM_Base_Start_IT(&amp;htim10);
+    if (status == HAL_OK)
+    {
+    /* Enable the TIM10 global Interrupt */
+        HAL_NVIC_EnableIRQ(TIM1_UP_TIM10_IRQn);
+      /* Configure the SysTick IRQ priority */
+      if (TickPriority &lt; (1UL &lt;&lt; __NVIC_PRIO_BITS))
+      {
+        /* Configure the TIM IRQ priority */
+        HAL_NVIC_SetPriority(TIM1_UP_TIM10_IRQn, TickPriority, 0U);
+        uwTickPrio = TickPriority;
+      }
+      else
+      {
+        status = HAL_ERROR;
+      }
+    }
+  }
+
+ /* Return function status */
+  return status;
+}
+
+/**
+  * @brief  Suspend Tick increment.
+  * @note   Disable the tick increment by disabling TIM10 update interrupt.
+  * @param  None
+  * @retval None
+  */
+void HAL_SuspendTick(void)
+{
+  /* Disable TIM10 update Interrupt */
+  __HAL_TIM_DISABLE_IT(&amp;htim10, TIM_IT_UPDATE);
+}
+
+/**
+  * @brief  Resume Tick increment.
+  * @note   Enable the tick increment by Enabling TIM10 update interrupt.
+  * @param  None
+  * @retval None
+  */
+void HAL_ResumeTick(void)
+{
+  /* Enable TIM10 Update interrupt */
+  __HAL_TIM_ENABLE_IT(&amp;htim10, TIM_IT_UPDATE);
+}
+
+</code></pre></article><article class="file" id="f14"><h3>261116_PROJECT_SmartCar_Team/Core/Src/stm32f4xx_it.c<span>219줄</span></h3><pre><code>/* USER CODE BEGIN Header */
+/**
+  ******************************************************************************
+  * @file    stm32f4xx_it.c
+  * @brief   Interrupt Service Routines.
+  ******************************************************************************
+  * @attention
+  *
+  * Copyright (c) 2026 STMicroelectronics.
+  * All rights reserved.
+  *
+  * This software is licensed under terms that can be found in the LICENSE file
+  * in the root directory of this software component.
+  * If no LICENSE file comes with this software, it is provided AS-IS.
+  *
+  ******************************************************************************
+  */
+/* USER CODE END Header */
+
+/* Includes ------------------------------------------------------------------*/
+#include &quot;main.h&quot;
+#include &quot;stm32f4xx_it.h&quot;
+/* Private includes ----------------------------------------------------------*/
+/* USER CODE BEGIN Includes */
+/* USER CODE END Includes */
+
+/* Private typedef -----------------------------------------------------------*/
+/* USER CODE BEGIN TD */
+
+/* USER CODE END TD */
+
+/* Private define ------------------------------------------------------------*/
+/* USER CODE BEGIN PD */
+
+/* USER CODE END PD */
+
+/* Private macro -------------------------------------------------------------*/
+/* USER CODE BEGIN PM */
+
+/* USER CODE END PM */
+
+/* Private variables ---------------------------------------------------------*/
+/* USER CODE BEGIN PV */
+
+/* USER CODE END PV */
+
+/* Private function prototypes -----------------------------------------------*/
+/* USER CODE BEGIN PFP */
+
+/* USER CODE END PFP */
+
+/* Private user code ---------------------------------------------------------*/
+/* USER CODE BEGIN 0 */
+
+/* USER CODE END 0 */
+
+/* External variables --------------------------------------------------------*/
+extern UART_HandleTypeDef huart2;
+extern UART_HandleTypeDef huart6;
+extern TIM_HandleTypeDef htim10;
+
+/* USER CODE BEGIN EV */
+
+/* USER CODE END EV */
+
+/******************************************************************************/
+/*           Cortex-M4 Processor Interruption and Exception Handlers          */
+/******************************************************************************/
+/**
+  * @brief This function handles Non maskable interrupt.
+  */
+void NMI_Handler(void)
+{
+  /* USER CODE BEGIN NonMaskableInt_IRQn 0 */
+
+  /* USER CODE END NonMaskableInt_IRQn 0 */
+  /* USER CODE BEGIN NonMaskableInt_IRQn 1 */
+   while (1)
+  {
+  }
+  /* USER CODE END NonMaskableInt_IRQn 1 */
+}
+
+/**
+  * @brief This function handles Hard fault interrupt.
+  */
+void HardFault_Handler(void)
+{
+  /* USER CODE BEGIN HardFault_IRQn 0 */
+
+  /* USER CODE END HardFault_IRQn 0 */
+  while (1)
+  {
+    /* USER CODE BEGIN W1_HardFault_IRQn 0 */
+    /* USER CODE END W1_HardFault_IRQn 0 */
+  }
+}
+
+/**
+  * @brief This function handles Memory management fault.
+  */
+void MemManage_Handler(void)
+{
+  /* USER CODE BEGIN MemoryManagement_IRQn 0 */
+
+  /* USER CODE END MemoryManagement_IRQn 0 */
+  while (1)
+  {
+    /* USER CODE BEGIN W1_MemoryManagement_IRQn 0 */
+    /* USER CODE END W1_MemoryManagement_IRQn 0 */
+  }
+}
+
+/**
+  * @brief This function handles Pre-fetch fault, memory access fault.
+  */
+void BusFault_Handler(void)
+{
+  /* USER CODE BEGIN BusFault_IRQn 0 */
+
+  /* USER CODE END BusFault_IRQn 0 */
+  while (1)
+  {
+    /* USER CODE BEGIN W1_BusFault_IRQn 0 */
+    /* USER CODE END W1_BusFault_IRQn 0 */
+  }
+}
+
+/**
+  * @brief This function handles Undefined instruction or illegal state.
+  */
+void UsageFault_Handler(void)
+{
+  /* USER CODE BEGIN UsageFault_IRQn 0 */
+
+  /* USER CODE END UsageFault_IRQn 0 */
+  while (1)
+  {
+    /* USER CODE BEGIN W1_UsageFault_IRQn 0 */
+    /* USER CODE END W1_UsageFault_IRQn 0 */
+  }
+}
+
+/**
+  * @brief This function handles Debug monitor.
+  */
+void DebugMon_Handler(void)
+{
+  /* USER CODE BEGIN DebugMonitor_IRQn 0 */
+
+  /* USER CODE END DebugMonitor_IRQn 0 */
+  /* USER CODE BEGIN DebugMonitor_IRQn 1 */
+
+  /* USER CODE END DebugMonitor_IRQn 1 */
+}
+
+/******************************************************************************/
+/* STM32F4xx Peripheral Interrupt Handlers                                    */
+/* Add here the Interrupt Handlers for the used peripherals.                  */
+/* For the available peripheral interrupt handler names,                      */
+/* please refer to the startup file (startup_stm32f4xx.s).                    */
+/******************************************************************************/
+
+/**
+  * @brief This function handles TIM1 update interrupt and TIM10 global interrupt.
+  */
+void TIM1_UP_TIM10_IRQHandler(void)
+{
+  /* USER CODE BEGIN TIM1_UP_TIM10_IRQn 0 */
+
+  /* USER CODE END TIM1_UP_TIM10_IRQn 0 */
+  HAL_TIM_IRQHandler(&amp;htim10);
+  /* USER CODE BEGIN TIM1_UP_TIM10_IRQn 1 */
+
+  /* USER CODE END TIM1_UP_TIM10_IRQn 1 */
+}
+
+/**
+  * @brief This function handles USART2 global interrupt.
+  */
+void USART2_IRQHandler(void)
+{
+  /* USER CODE BEGIN USART2_IRQn 0 */
+
+  /* USER CODE END USART2_IRQn 0 */
+  HAL_UART_IRQHandler(&amp;huart2);
+  /* USER CODE BEGIN USART2_IRQn 1 */
+
+  /* USER CODE END USART2_IRQn 1 */
+}
+
+/**
+  * @brief This function handles USART6 global interrupt.
+  */
+void USART6_IRQHandler(void)
+{
+  HAL_UART_IRQHandler(&amp;huart6);
+}
+
+/**
+  * @brief This function handles EXTI line[15:10] interrupts.
+  */
+void EXTI15_10_IRQHandler(void)
+{
+  /* USER CODE BEGIN EXTI15_10_IRQn 0 */
+
+  /* USER CODE END EXTI15_10_IRQn 0 */
+  HAL_GPIO_EXTI_IRQHandler(GPIO_PIN_13);
+  HAL_GPIO_EXTI_IRQHandler(GPIO_PIN_14);
+  HAL_GPIO_EXTI_IRQHandler(GPIO_PIN_15);
+  /* USER CODE BEGIN EXTI15_10_IRQn 1 */
+
+  /* USER CODE END EXTI15_10_IRQn 1 */
+}
+
+/* USER CODE BEGIN 1 */
+
+/* USER CODE END 1 */
+</code></pre></article><article class="file" id="f15"><h3>261116_PROJECT_SmartCar_Team/Core/Src/tim.c<span>215줄</span></h3><pre><code>/* USER CODE BEGIN Header */
+/**
+  ******************************************************************************
+  * @file    tim.c
+  * @brief   This file provides code for the configuration
+  *          of the TIM instances.
+  ******************************************************************************
+  * @attention
+  *
+  * Copyright (c) 2026 STMicroelectronics.
+  * All rights reserved.
+  *
+  * This software is licensed under terms that can be found in the LICENSE file
+  * in the root directory of this software component.
+  * If no LICENSE file comes with this software, it is provided AS-IS.
+  *
+  ******************************************************************************
+  */
+/* USER CODE END Header */
+/* Includes ------------------------------------------------------------------*/
+#include &quot;tim.h&quot;
+
+/* USER CODE BEGIN 0 */
+
+/* USER CODE END 0 */
+
+TIM_HandleTypeDef htim2;
+TIM_HandleTypeDef htim3;
+
+/* TIM2 init function */
+void MX_TIM2_Init(void)
+{
+
+  /* USER CODE BEGIN TIM2_Init 0 */
+
+  /* USER CODE END TIM2_Init 0 */
+
+  TIM_ClockConfigTypeDef sClockSourceConfig = {0};
+  TIM_MasterConfigTypeDef sMasterConfig = {0};
+
+  /* USER CODE BEGIN TIM2_Init 1 */
+
+  /* USER CODE END TIM2_Init 1 */
+  htim2.Instance = TIM2;
+  htim2.Init.Prescaler = 99;
+  htim2.Init.CounterMode = TIM_COUNTERMODE_UP;
+  htim2.Init.Period = 4294967295;
+  htim2.Init.ClockDivision = TIM_CLOCKDIVISION_DIV1;
+  htim2.Init.AutoReloadPreload = TIM_AUTORELOAD_PRELOAD_DISABLE;
+  if (HAL_TIM_Base_Init(&amp;htim2) != HAL_OK)
+  {
+    Error_Handler();
+  }
+  sClockSourceConfig.ClockSource = TIM_CLOCKSOURCE_INTERNAL;
+  if (HAL_TIM_ConfigClockSource(&amp;htim2, &amp;sClockSourceConfig) != HAL_OK)
+  {
+    Error_Handler();
+  }
+  sMasterConfig.MasterOutputTrigger = TIM_TRGO_RESET;
+  sMasterConfig.MasterSlaveMode = TIM_MASTERSLAVEMODE_DISABLE;
+  if (HAL_TIMEx_MasterConfigSynchronization(&amp;htim2, &amp;sMasterConfig) != HAL_OK)
+  {
+    Error_Handler();
+  }
+  /* USER CODE BEGIN TIM2_Init 2 */
+
+  /* USER CODE END TIM2_Init 2 */
+
+}
+/* TIM3 init function */
+void MX_TIM3_Init(void)
+{
+
+  /* USER CODE BEGIN TIM3_Init 0 */
+
+  /* USER CODE END TIM3_Init 0 */
+
+  TIM_ClockConfigTypeDef sClockSourceConfig = {0};
+  TIM_MasterConfigTypeDef sMasterConfig = {0};
+  TIM_OC_InitTypeDef sConfigOC = {0};
+
+  /* USER CODE BEGIN TIM3_Init 1 */
+
+  /* USER CODE END TIM3_Init 1 */
+  htim3.Instance = TIM3;
+  htim3.Init.Prescaler = 99;
+  htim3.Init.CounterMode = TIM_COUNTERMODE_UP;
+  htim3.Init.Period = 999;
+  htim3.Init.ClockDivision = TIM_CLOCKDIVISION_DIV1;
+  htim3.Init.AutoReloadPreload = TIM_AUTORELOAD_PRELOAD_ENABLE;
+  if (HAL_TIM_Base_Init(&amp;htim3) != HAL_OK)
+  {
+    Error_Handler();
+  }
+  sClockSourceConfig.ClockSource = TIM_CLOCKSOURCE_INTERNAL;
+  if (HAL_TIM_ConfigClockSource(&amp;htim3, &amp;sClockSourceConfig) != HAL_OK)
+  {
+    Error_Handler();
+  }
+  if (HAL_TIM_PWM_Init(&amp;htim3) != HAL_OK)
+  {
+    Error_Handler();
+  }
+  sMasterConfig.MasterOutputTrigger = TIM_TRGO_RESET;
+  sMasterConfig.MasterSlaveMode = TIM_MASTERSLAVEMODE_DISABLE;
+  if (HAL_TIMEx_MasterConfigSynchronization(&amp;htim3, &amp;sMasterConfig) != HAL_OK)
+  {
+    Error_Handler();
+  }
+  sConfigOC.OCMode = TIM_OCMODE_PWM1;
+  sConfigOC.Pulse = 0;
+  sConfigOC.OCPolarity = TIM_OCPOLARITY_HIGH;
+  sConfigOC.OCFastMode = TIM_OCFAST_DISABLE;
+  if (HAL_TIM_PWM_ConfigChannel(&amp;htim3, &amp;sConfigOC, TIM_CHANNEL_1) != HAL_OK)
+  {
+    Error_Handler();
+  }
+  if (HAL_TIM_PWM_ConfigChannel(&amp;htim3, &amp;sConfigOC, TIM_CHANNEL_3) != HAL_OK)
+  {
+    Error_Handler();
+  }
+  /* USER CODE BEGIN TIM3_Init 2 */
+
+  /* USER CODE END TIM3_Init 2 */
+  HAL_TIM_MspPostInit(&amp;htim3);
+
+}
+
+void HAL_TIM_Base_MspInit(TIM_HandleTypeDef* tim_baseHandle)
+{
+
+  if(tim_baseHandle-&gt;Instance==TIM2)
+  {
+  /* USER CODE BEGIN TIM2_MspInit 0 */
+
+  /* USER CODE END TIM2_MspInit 0 */
+    /* TIM2 clock enable */
+    __HAL_RCC_TIM2_CLK_ENABLE();
+  /* USER CODE BEGIN TIM2_MspInit 1 */
+
+  /* USER CODE END TIM2_MspInit 1 */
+  }
+  else if(tim_baseHandle-&gt;Instance==TIM3)
+  {
+  /* USER CODE BEGIN TIM3_MspInit 0 */
+
+  /* USER CODE END TIM3_MspInit 0 */
+    /* TIM3 clock enable */
+    __HAL_RCC_TIM3_CLK_ENABLE();
+  /* USER CODE BEGIN TIM3_MspInit 1 */
+
+  /* USER CODE END TIM3_MspInit 1 */
+  }
+}
+void HAL_TIM_MspPostInit(TIM_HandleTypeDef* timHandle)
+{
+
+  GPIO_InitTypeDef GPIO_InitStruct = {0};
+  if(timHandle-&gt;Instance==TIM3)
+  {
+  /* USER CODE BEGIN TIM3_MspPostInit 0 */
+
+  /* USER CODE END TIM3_MspPostInit 0 */
+
+    __HAL_RCC_GPIOC_CLK_ENABLE();
+    /**TIM3 GPIO Configuration
+    PC6     ------&gt; TIM3_CH1
+    PC8     ------&gt; TIM3_CH3
+    */
+    GPIO_InitStruct.Pin = GPIO_PIN_6|GPIO_PIN_8;
+    GPIO_InitStruct.Mode = GPIO_MODE_AF_PP;
+    GPIO_InitStruct.Pull = GPIO_NOPULL;
+    GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
+    GPIO_InitStruct.Alternate = GPIO_AF2_TIM3;
+    HAL_GPIO_Init(GPIOC, &amp;GPIO_InitStruct);
+
+  /* USER CODE BEGIN TIM3_MspPostInit 1 */
+
+  /* USER CODE END TIM3_MspPostInit 1 */
+  }
+
+}
+
+void HAL_TIM_Base_MspDeInit(TIM_HandleTypeDef* tim_baseHandle)
+{
+
+  if(tim_baseHandle-&gt;Instance==TIM2)
+  {
+  /* USER CODE BEGIN TIM2_MspDeInit 0 */
+
+  /* USER CODE END TIM2_MspDeInit 0 */
+    /* Peripheral clock disable */
+    __HAL_RCC_TIM2_CLK_DISABLE();
+  /* USER CODE BEGIN TIM2_MspDeInit 1 */
+
+  /* USER CODE END TIM2_MspDeInit 1 */
+  }
+  else if(tim_baseHandle-&gt;Instance==TIM3)
+  {
+  /* USER CODE BEGIN TIM3_MspDeInit 0 */
+
+  /* USER CODE END TIM3_MspDeInit 0 */
+    /* Peripheral clock disable */
+    __HAL_RCC_TIM3_CLK_DISABLE();
+  /* USER CODE BEGIN TIM3_MspDeInit 1 */
+
+  /* USER CODE END TIM3_MspDeInit 1 */
+  }
+}
+
+/* USER CODE BEGIN 1 */
+
+/* USER CODE END 1 */
+
+</code></pre></article><article class="file" id="f16"><h3>261116_PROJECT_SmartCar_Team/Core/Src/usart.c<span>198줄</span></h3><pre><code>/* USER CODE BEGIN Header */
+/**
+  ******************************************************************************
+  * @file    usart.c
+  * @brief   This file provides code for the configuration
+  *          of the USART instances.
+  ******************************************************************************
+  * @attention
+  *
+  * Copyright (c) 2026 STMicroelectronics.
+  * All rights reserved.
+  *
+  * This software is licensed under terms that can be found in the LICENSE file
+  * in the root directory of this software component.
+  * If no LICENSE file comes with this software, it is provided AS-IS.
+  *
+  ******************************************************************************
+  */
+/* USER CODE END Header */
+/* Includes ------------------------------------------------------------------*/
+#include &quot;usart.h&quot;
+
+/* USER CODE BEGIN 0 */
+
+/* USER CODE END 0 */
+
+UART_HandleTypeDef huart2;
+UART_HandleTypeDef huart6;
+
+/* USART2 init function */
+
+void MX_USART2_UART_Init(void)
+{
+
+  /* USER CODE BEGIN USART2_Init 0 */
+
+  /* USER CODE END USART2_Init 0 */
+
+  /* USER CODE BEGIN USART2_Init 1 */
+
+  /* USER CODE END USART2_Init 1 */
+  huart2.Instance = USART2;
+  huart2.Init.BaudRate = 115200;
+  huart2.Init.WordLength = UART_WORDLENGTH_8B;
+  huart2.Init.StopBits = UART_STOPBITS_1;
+  huart2.Init.Parity = UART_PARITY_NONE;
+  huart2.Init.Mode = UART_MODE_TX_RX;
+  huart2.Init.HwFlowCtl = UART_HWCONTROL_NONE;
+  huart2.Init.OverSampling = UART_OVERSAMPLING_16;
+  if (HAL_UART_Init(&amp;huart2) != HAL_OK)
+  {
+    Error_Handler();
+  }
+  /* USER CODE BEGIN USART2_Init 2 */
+
+  /* USER CODE END USART2_Init 2 */
+
+}
+/* USART6 init function */
+
+void MX_USART6_UART_Init(void)
+{
+
+  /* USER CODE BEGIN USART6_Init 0 */
+
+  /* USER CODE END USART6_Init 0 */
+
+  /* USER CODE BEGIN USART6_Init 1 */
+
+  /* USER CODE END USART6_Init 1 */
+  huart6.Instance = USART6;
+  huart6.Init.BaudRate = 9600;
+  huart6.Init.WordLength = UART_WORDLENGTH_8B;
+  huart6.Init.StopBits = UART_STOPBITS_1;
+  huart6.Init.Parity = UART_PARITY_NONE;
+  huart6.Init.Mode = UART_MODE_TX_RX;
+  huart6.Init.HwFlowCtl = UART_HWCONTROL_NONE;
+  huart6.Init.OverSampling = UART_OVERSAMPLING_16;
+  if (HAL_UART_Init(&amp;huart6) != HAL_OK)
+  {
+    Error_Handler();
+  }
+  /* USER CODE BEGIN USART6_Init 2 */
+
+  /* USER CODE END USART6_Init 2 */
+
+}
+
+void HAL_UART_MspInit(UART_HandleTypeDef* uartHandle)
+{
+
+  GPIO_InitTypeDef GPIO_InitStruct = {0};
+  if(uartHandle-&gt;Instance==USART2)
+  {
+  /* USER CODE BEGIN USART2_MspInit 0 */
+
+  /* USER CODE END USART2_MspInit 0 */
+    /* USART2 clock enable */
+    __HAL_RCC_USART2_CLK_ENABLE();
+
+    __HAL_RCC_GPIOA_CLK_ENABLE();
+    /**USART2 GPIO Configuration
+    PA2     ------&gt; USART2_TX
+    PA3     ------&gt; USART2_RX
+    */
+    GPIO_InitStruct.Pin = GPIO_PIN_2|GPIO_PIN_3;
+    GPIO_InitStruct.Mode = GPIO_MODE_AF_PP;
+    GPIO_InitStruct.Pull = GPIO_NOPULL;
+    GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_VERY_HIGH;
+    GPIO_InitStruct.Alternate = GPIO_AF7_USART2;
+    HAL_GPIO_Init(GPIOA, &amp;GPIO_InitStruct);
+
+    /* USART2 interrupt Init */
+    HAL_NVIC_SetPriority(USART2_IRQn, 5, 0);
+    HAL_NVIC_EnableIRQ(USART2_IRQn);
+  /* USER CODE BEGIN USART2_MspInit 1 */
+
+  /* USER CODE END USART2_MspInit 1 */
+  }
+  else if(uartHandle-&gt;Instance==USART6)
+  {
+  /* USER CODE BEGIN USART6_MspInit 0 */
+
+  /* USER CODE END USART6_MspInit 0 */
+    /* USART6 clock enable */
+    __HAL_RCC_USART6_CLK_ENABLE();
+
+    __HAL_RCC_GPIOA_CLK_ENABLE();
+    /**USART6 GPIO Configuration
+    PA11     ------&gt; USART6_TX
+    PA12     ------&gt; USART6_RX
+    */
+    GPIO_InitStruct.Pin = GPIO_PIN_11|GPIO_PIN_12;
+    GPIO_InitStruct.Mode = GPIO_MODE_AF_PP;
+    GPIO_InitStruct.Pull = GPIO_NOPULL;
+    GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_VERY_HIGH;
+    GPIO_InitStruct.Alternate = GPIO_AF8_USART6;
+    HAL_GPIO_Init(GPIOA, &amp;GPIO_InitStruct);
+
+    HAL_NVIC_SetPriority(USART6_IRQn, 5, 0);
+    HAL_NVIC_EnableIRQ(USART6_IRQn);
+
+  /* USER CODE BEGIN USART6_MspInit 1 */
+
+  /* USER CODE END USART6_MspInit 1 */
+  }
+}
+
+void HAL_UART_MspDeInit(UART_HandleTypeDef* uartHandle)
+{
+
+  if(uartHandle-&gt;Instance==USART2)
+  {
+  /* USER CODE BEGIN USART2_MspDeInit 0 */
+
+  /* USER CODE END USART2_MspDeInit 0 */
+    /* Peripheral clock disable */
+    __HAL_RCC_USART2_CLK_DISABLE();
+
+    /**USART2 GPIO Configuration
+    PA2     ------&gt; USART2_TX
+    PA3     ------&gt; USART2_RX
+    */
+    HAL_GPIO_DeInit(GPIOA, GPIO_PIN_2|GPIO_PIN_3);
+
+    /* USART2 interrupt Deinit */
+    HAL_NVIC_DisableIRQ(USART2_IRQn);
+  /* USER CODE BEGIN USART2_MspDeInit 1 */
+
+  /* USER CODE END USART2_MspDeInit 1 */
+  }
+  else if(uartHandle-&gt;Instance==USART6)
+  {
+  /* USER CODE BEGIN USART6_MspDeInit 0 */
+
+  /* USER CODE END USART6_MspDeInit 0 */
+    /* Peripheral clock disable */
+    __HAL_RCC_USART6_CLK_DISABLE();
+
+    /**USART6 GPIO Configuration
+    PA11     ------&gt; USART6_TX
+    PA12     ------&gt; USART6_RX
+    */
+    HAL_GPIO_DeInit(GPIOA, GPIO_PIN_11|GPIO_PIN_12);
+
+    HAL_NVIC_DisableIRQ(USART6_IRQn);
+
+  /* USER CODE BEGIN USART6_MspDeInit 1 */
+
+  /* USER CODE END USART6_MspDeInit 1 */
+  }
+}
+
+/* USER CODE BEGIN 1 */
+
+/* USER CODE END 1 */
+
+</code></pre></article><article class="file" id="f17"><h3>261116_PROJECT_SmartCar_Team/Core/Src/ap/message.c<span>23줄</span></h3><pre><code>/*
+ * message.c
+ *
+ *  Created on: 2026. 11. 12.
+ *      Author: kccistc
+ */
+
+#include &quot;message.h&quot;
+
+const char *comm_status_text(comm_status_t status)
+{
+	switch (status) {
+	case COMM_STOP: return &quot;STOP&quot;;
+	case COMM_RUN: return &quot;RUN&quot;;
+	case COMM_RIGHT: return &quot;RIGHT&quot;;
+	case COMM_LEFT: return &quot;LEFT&quot;;
+	case COMM_BACK: return &quot;BACK&quot;;
+	case COMM_BACK_RIGHT: return &quot;BACK RIGHT&quot;;
+	case COMM_BACK_LEFT: return &quot;BACK LEFT&quot;;
+	default: return &quot;&quot;;
+	}
+}
+</code></pre></article><article class="file" id="f18"><h3>261116_PROJECT_SmartCar_Team/Core/Src/ap/message.h<span>49줄</span></h3><pre><code>/*
+ * message.h
+ *
+ *  Created on: 2026. 11. 12.
+ *      Author: rhoblack
+ */
+
+#ifndef SRC_AP_MESSAGE_H_
+#define SRC_AP_MESSAGE_H_
+
+#include &quot;cmsis_os.h&quot;
+
+typedef enum {BTN_NO, BTN_RUN_STOP, BTN_LEFT, BTN_RIGHT} btn_status_t;
+extern osMessageQId btnQueHandle;
+
+
+typedef enum {
+	COMM_NO, COMM_RUN, COMM_STOP, COMM_RIGHT, COMM_LEFT, COMM_SPD,
+	COMM_BACK, COMM_BACK_RIGHT, COMM_BACK_LEFT, COMM_AUTO_TEST, COMM_MANUAL
+} comm_status_t;
+
+#define COMM_APP_FLAG (1u &lt;&lt; 31)
+#define COMM_ENCODE(status, speed) (((uint32_t)(status) &lt;&lt; 16) | (uint16_t)(speed))
+#define COMM_STATUS(command) ((comm_status_t)(((command) &gt;&gt; 16) &amp; 0xFFu))
+#define COMM_SPEED(command) ((uint16_t)(command))
+
+const char *comm_status_text(comm_status_t status);
+
+extern osMessageQId commQueueHandle;
+
+extern osMutexId lcdMutexHandle;
+
+
+typedef enum {SR04_FRONT, SR04_LEFT, SR04_RIGHT, SR04_NUM} sr04_id_t;
+typedef enum {SR04_OK, SR04_FAR, SR04_ERR} sr04_result_t;	// FAR: 장애물 없음, ERR: 센서 응답 없음
+
+#define SR04_MAX_CM		400
+
+// sr04Que 메시지 (uint32_t 1개)
+// [31:24] 센서 번호(sr04_id_t) / [23:16] 측정 결과(sr04_result_t) / [15:0] 거리(cm)
+#define SR04_MSG(id, result, cm)	((((uint32_t)(id) &amp; 0xFF) &lt;&lt; 24) | (((uint32_t)(result) &amp; 0xFF) &lt;&lt; 16) | ((uint32_t)(cm) &amp; 0xFFFF))
+#define SR04_MSG_ID(msg)			(((msg) &gt;&gt; 24) &amp; 0xFF)
+#define SR04_MSG_RESULT(msg)		(((msg) &gt;&gt; 16) &amp; 0xFF)
+#define SR04_MSG_CM(msg)			((msg) &amp; 0xFFFF)
+
+extern osMessageQId sr04QueHandle;
+
+#endif /* SRC_AP_MESSAGE_H_ */
+</code></pre></article><article class="file" id="f19"><h3>261116_PROJECT_SmartCar_Team/Core/Src/ap/task/auto_drive_task/auto_drive_task.c<span>384줄</span></h3><pre><code>/*
+ * auto_drive_task.c
+ *
+ *  Created on: 2026. 11. 14.
+ *      Author: rhoblack
+ */
+
+#include &quot;auto_drive_task.h&quot;
+#include &quot;cmsis_os.h&quot;
+#include &quot;tim.h&quot;
+#include &quot;../../../driver/dc_motor/dc_motor.h&quot;
+#include &quot;../../../driver/lcd/lcd.h&quot;
+#include &quot;../../message.h&quot;
+#include &lt;string.h&gt;
+
+#define SPEED_FORWARD		650
+#define SPEED_SLOW			500
+#define SPEED_TURN			800
+#define SPEED_BACKWARD		600
+#define SPEED_KICK			900
+#define KICK_MS				100
+
+#define FRONT_SLOW_CM		60
+#define FRONT_STOP_CM		30
+#define FRONT_CLEAR_CM		40
+#define FRONT_BACK_CM		12
+#define SIDE_STOP_CM		15
+#define SIDE_CLEAR_CM		20
+#define SIDE_MARGIN_CM		15
+
+#define TURN_STEP_MS		100
+#define TURN_SWITCH_STEPS	6
+#define SETTLE_MIN_MS		100
+#define BACKWARD_MS			400
+#define TURN_KEEP_MS		1000
+#define DATA_TIMEOUT_MS		1000
+
+typedef enum {
+	AUTO_IDLE,
+	AUTO_STOP,
+	AUTO_FORWARD,
+	AUTO_TURN_LEFT,
+	AUTO_TURN_RIGHT,
+	AUTO_TURN_WAIT,
+	AUTO_BACKWARD
+} auto_state_t;
+
+typedef enum {WHEEL_BRAKE, WHEEL_FORWARD, WHEEL_BACKWARD} wheel_dir_t;
+
+static motor_t motor_l, motor_r;
+
+static auto_state_t auto_state = AUTO_IDLE;
+static auto_state_t last_turn = AUTO_TURN_LEFT;
+static uint32_t state_ms;
+static uint32_t forward_ms;
+static uint8_t turn_steps;
+static uint8_t turn_switched;
+
+static uint16_t dist_cm[SR04_NUM];
+static uint8_t dist_valid[SR04_NUM];
+static uint32_t dist_ms[SR04_NUM];
+static uint8_t dist_rx[SR04_NUM];
+static uint32_t dist_cnt[SR04_NUM];
+static uint32_t settle_cnt[SR04_NUM];
+
+static char lcd_buf[17];
+static char lcd_prev[17];
+
+
+static void auto_wheel(motor_t *motor, wheel_dir_t dir, uint16_t speed)
+{
+	if (dir == WHEEL_FORWARD) {
+		HAL_GPIO_WritePin(motor-&gt;GPIO1, motor-&gt;GPIO1_Pin, GPIO_PIN_SET);
+		HAL_GPIO_WritePin(motor-&gt;GPIO2, motor-&gt;GPIO2_Pin, GPIO_PIN_RESET);
+		__HAL_TIM_SET_COMPARE(motor-&gt;htim, motor-&gt;Ch, speed);
+	}
+	else if (dir == WHEEL_BACKWARD) {
+		HAL_GPIO_WritePin(motor-&gt;GPIO1, motor-&gt;GPIO1_Pin, GPIO_PIN_RESET);
+		HAL_GPIO_WritePin(motor-&gt;GPIO2, motor-&gt;GPIO2_Pin, GPIO_PIN_SET);
+		__HAL_TIM_SET_COMPARE(motor-&gt;htim, motor-&gt;Ch, speed);
+	}
+	else {
+		HAL_GPIO_WritePin(motor-&gt;GPIO1, motor-&gt;GPIO1_Pin, GPIO_PIN_RESET);
+		HAL_GPIO_WritePin(motor-&gt;GPIO2, motor-&gt;GPIO2_Pin, GPIO_PIN_RESET);
+		__HAL_TIM_SET_COMPARE(motor-&gt;htim, motor-&gt;Ch, __HAL_TIM_GET_AUTORELOAD(motor-&gt;htim) + 1);
+	}
+}
+
+static void auto_drive(wheel_dir_t left, wheel_dir_t right, uint16_t speed)
+{
+	auto_wheel(&amp;motor_l, left, speed);
+	auto_wheel(&amp;motor_r, right, speed);
+}
+
+static void auto_motor_init(void)
+{
+	motor_init(&amp;motor_r, &amp;htim3, TIM_CHANNEL_3, GPIOA, GPIO_PIN_5, GPIOA, GPIO_PIN_6);
+	motor_init(&amp;motor_l, &amp;htim3, TIM_CHANNEL_1, GPIOB, GPIO_PIN_6, GPIOA, GPIO_PIN_7);
+
+	auto_drive(WHEEL_BRAKE, WHEEL_BRAKE, 0);
+	HAL_TIM_PWM_Start(&amp;htim3, TIM_CHANNEL_1);
+	HAL_TIM_PWM_Start(&amp;htim3, TIM_CHANNEL_3);
+}
+
+static void auto_read_sensor(uint32_t now)
+{
+	osEvent evt;
+
+	while (1) {
+		evt = osMessageGet(sr04QueHandle, 0);
+		if (evt.status != osEventMessage) {
+			break;
+		}
+		uint32_t msg = evt.value.v;
+		uint8_t id = SR04_MSG_ID(msg);
+		if (id &gt;= SR04_NUM) {
+			continue;
+		}
+		dist_valid[id] = (SR04_MSG_RESULT(msg) != SR04_ERR);
+		dist_cm[id] = SR04_MSG_CM(msg);
+		dist_ms[id] = now;
+		dist_rx[id] = 1;
+		dist_cnt[id]++;
+	}
+}
+
+static uint8_t auto_data_ok(uint32_t now)
+{
+	for (int i = 0; i &lt; SR04_NUM; i++) {
+		if (!dist_valid[i] || ((now - dist_ms[i]) &gt; DATA_TIMEOUT_MS)) {
+			return 0;
+		}
+	}
+	return 1;
+}
+
+static uint8_t auto_settled(uint32_t now)
+{
+	return ((now - state_ms) &gt;= SETTLE_MIN_MS) &amp;&amp;
+			((dist_cnt[SR04_FRONT] - settle_cnt[SR04_FRONT]) &gt;= 2) &amp;&amp;
+			((dist_cnt[SR04_LEFT] - settle_cnt[SR04_LEFT]) &gt;= 1) &amp;&amp;
+			((dist_cnt[SR04_RIGHT] - settle_cnt[SR04_RIGHT]) &gt;= 1);
+}
+
+static uint8_t auto_blocked(void)
+{
+	return (dist_cm[SR04_FRONT] &lt; FRONT_STOP_CM) ||
+			(dist_cm[SR04_LEFT] &lt; SIDE_STOP_CM) ||
+			(dist_cm[SR04_RIGHT] &lt; SIDE_STOP_CM);
+}
+
+static uint8_t auto_clear(void)
+{
+	return (dist_cm[SR04_FRONT] &gt;= FRONT_CLEAR_CM) &amp;&amp;
+			(dist_cm[SR04_LEFT] &gt;= SIDE_CLEAR_CM) &amp;&amp;
+			(dist_cm[SR04_RIGHT] &gt;= SIDE_CLEAR_CM);
+}
+
+static void auto_set_state(auto_state_t state, uint32_t now)
+{
+	auto_state = state;
+	state_ms = now;
+
+	if (state == AUTO_FORWARD) {
+		forward_ms = now;
+	}
+	else if ((state == AUTO_TURN_LEFT) || (state == AUTO_TURN_RIGHT)) {
+		last_turn = state;
+	}
+	else if ((state == AUTO_STOP) || (state == AUTO_TURN_WAIT)) {
+		memcpy(settle_cnt, dist_cnt, sizeof(settle_cnt));
+	}
+}
+
+static void auto_start_turn(auto_state_t turn, uint32_t now)
+{
+	turn_steps = 0;
+	turn_switched = 0;
+	auto_set_state(turn, now);
+}
+
+static void auto_decide(uint32_t now)
+{
+	int16_t diff = (int16_t)dist_cm[SR04_LEFT] - (int16_t)dist_cm[SR04_RIGHT];
+
+	if (auto_clear()) {
+		auto_set_state(AUTO_FORWARD, now);
+	}
+	else if ((dist_cm[SR04_FRONT] &lt; FRONT_BACK_CM) ||
+			((dist_cm[SR04_LEFT] &lt; SIDE_STOP_CM) &amp;&amp; (dist_cm[SR04_RIGHT] &lt; SIDE_STOP_CM))) {
+		auto_set_state(AUTO_BACKWARD, now);
+	}
+	else if (diff &gt;= SIDE_MARGIN_CM) {
+		auto_start_turn(AUTO_TURN_LEFT, now);
+	}
+	else if (diff &lt;= -SIDE_MARGIN_CM) {
+		auto_start_turn(AUTO_TURN_RIGHT, now);
+	}
+	else if (((now - forward_ms) &lt; TURN_KEEP_MS) || (diff == 0)) {
+		auto_start_turn(last_turn, now);
+	}
+	else if (diff &gt; 0) {
+		auto_start_turn(AUTO_TURN_LEFT, now);
+	}
+	else {
+		auto_start_turn(AUTO_TURN_RIGHT, now);
+	}
+}
+
+static void auto_output(uint32_t now)
+{
+	uint8_t kick = ((now - state_ms) &lt; KICK_MS);
+	uint16_t speed;
+
+	switch (auto_state)
+	{
+	case AUTO_FORWARD:
+		if (kick) {
+			speed = SPEED_KICK;
+		}
+		else if (dist_cm[SR04_FRONT] &lt; FRONT_SLOW_CM) {
+			speed = SPEED_SLOW;
+		}
+		else {
+			speed = SPEED_FORWARD;
+		}
+		auto_drive(WHEEL_FORWARD, WHEEL_FORWARD, speed);
+		break;
+	case AUTO_TURN_LEFT:
+		auto_drive(WHEEL_BACKWARD, WHEEL_FORWARD, SPEED_TURN);
+		break;
+	case AUTO_TURN_RIGHT:
+		auto_drive(WHEEL_FORWARD, WHEEL_BACKWARD, SPEED_TURN);
+		break;
+	case AUTO_BACKWARD:
+		speed = kick ? SPEED_KICK : SPEED_BACKWARD;
+		auto_drive(WHEEL_BACKWARD, WHEEL_BACKWARD, speed);
+		break;
+	case AUTO_IDLE:
+	case AUTO_STOP:
+	case AUTO_TURN_WAIT:
+	default:
+		auto_drive(WHEEL_BRAKE, WHEEL_BRAKE, 0);
+		break;
+	}
+}
+
+static char auto_sensor_code(sr04_id_t id, uint32_t now)
+{
+	if (!dist_rx[id]) {
+		return &#x27;N&#x27;;
+	}
+	if (!dist_valid[id]) {
+		return &#x27;E&#x27;;
+	}
+	if ((now - dist_ms[id]) &gt; DATA_TIMEOUT_MS) {
+		return &#x27;T&#x27;;
+	}
+	return &#x27;o&#x27;;
+}
+
+static void auto_lcd_update(uint32_t now)
+{
+	const char *str;
+
+	switch (auto_state)
+	{
+	case AUTO_IDLE:			str = &quot;Motor IDLE      &quot;;	break;
+	case AUTO_STOP:			str = &quot;Motor STOP      &quot;;	break;
+	case AUTO_FORWARD:		str = &quot;Motor FORWARD   &quot;;	break;
+	case AUTO_BACKWARD:		str = &quot;Motor BACKWARD  &quot;;	break;
+	case AUTO_TURN_LEFT:
+	case AUTO_TURN_RIGHT:
+	case AUTO_TURN_WAIT:
+		str = (last_turn == AUTO_TURN_LEFT) ? &quot;Motor LEFT      &quot; : &quot;Motor RIGHT     &quot;;
+		break;
+	default:
+		return;
+	}
+	memcpy(lcd_buf, str, sizeof(lcd_buf));
+
+	if ((auto_state == AUTO_STOP) &amp;&amp; !auto_data_ok(now)) {
+		memcpy(lcd_buf, &quot;WAIT F:? L:? R:?&quot;, sizeof(lcd_buf));
+		lcd_buf[7] = auto_sensor_code(SR04_FRONT, now);
+		lcd_buf[11] = auto_sensor_code(SR04_LEFT, now);
+		lcd_buf[15] = auto_sensor_code(SR04_RIGHT, now);
+	}
+
+	if (memcmp(lcd_buf, lcd_prev, sizeof(lcd_buf)) == 0) {
+		return;
+	}
+	if (osMutexWait(lcdMutexHandle, osWaitForever) == osOK) {
+		Lcd_writeStringXY(0, 0, lcd_buf);
+		osMutexRelease(lcdMutexHandle);
+		memcpy(lcd_prev, lcd_buf, sizeof(lcd_buf));
+	}
+}
+
+void auto_drive_task_start(void)
+{
+	uint32_t now = HAL_GetTick();
+
+	auto_motor_init();
+	auto_read_sensor(now);
+	memset(dist_valid, 0, sizeof(dist_valid));
+	memset(dist_rx, 0, sizeof(dist_rx));
+	memset(lcd_prev, 0, sizeof(lcd_prev));
+	last_turn = AUTO_TURN_LEFT;
+	forward_ms = 0;
+	auto_set_state(AUTO_STOP, now);
+}
+
+void auto_drive_task_stop(void)
+{
+	uint32_t now = HAL_GetTick();
+
+	auto_set_state(AUTO_IDLE, now);
+	auto_output(now);
+}
+
+void auto_drive_task(void)
+{
+	uint32_t now = HAL_GetTick();
+
+	auto_read_sensor(now);
+
+
+	if ((auto_state != AUTO_IDLE) &amp;&amp; (auto_state != AUTO_STOP) &amp;&amp; !auto_data_ok(now)) {
+		auto_set_state(AUTO_STOP, now);
+	}
+
+	switch (auto_state)
+	{
+	case AUTO_IDLE:
+		break;
+	case AUTO_STOP:
+		if (auto_data_ok(now) &amp;&amp; auto_settled(now)) {
+			auto_decide(now);
+		}
+		break;
+	case AUTO_FORWARD:
+		if (auto_blocked()) {
+			auto_set_state(AUTO_STOP, now);
+		}
+		break;
+	case AUTO_TURN_LEFT:
+	case AUTO_TURN_RIGHT:
+		if ((now - state_ms) &gt;= TURN_STEP_MS) {
+			turn_steps++;
+			auto_set_state(AUTO_TURN_WAIT, now);
+		}
+		break;
+	case AUTO_TURN_WAIT:
+		if (auto_settled(now)) {
+			if (auto_clear()) {
+				auto_set_state(AUTO_FORWARD, now);
+			}
+			else if (!turn_switched &amp;&amp; (turn_steps &gt;= TURN_SWITCH_STEPS)) {
+				turn_switched = 1;
+				turn_steps = 0;
+				auto_set_state((last_turn == AUTO_TURN_LEFT) ? AUTO_TURN_RIGHT : AUTO_TURN_LEFT, now);
+			}
+			else if (turn_switched &amp;&amp; (turn_steps &gt;= (TURN_SWITCH_STEPS * 2))) {
+				auto_set_state(AUTO_BACKWARD, now);
+			}
+			else {
+				auto_set_state(last_turn, now);
+			}
+		}
+		break;
+	case AUTO_BACKWARD:
+		if ((now - state_ms) &gt;= BACKWARD_MS) {
+			auto_set_state(AUTO_STOP, now);
+		}
+		break;
+	default:
+		auto_set_state(AUTO_IDLE, now);
+		break;
+	}
+
+	auto_output(now);
+	auto_lcd_update(now);
+}
+</code></pre></article><article class="file" id="f20"><h3>261116_PROJECT_SmartCar_Team/Core/Src/ap/task/auto_drive_task/auto_drive_task.h<span>18줄</span></h3><pre><code>/*
+ * auto_drive_task.h
+ *
+ *  Created on: 2026. 11. 14.
+ *      Author: rhoblack
+ */
+
+#ifndef SRC_AP_TASK_AUTO_DRIVE_TASK_AUTO_DRIVE_TASK_H_
+#define SRC_AP_TASK_AUTO_DRIVE_TASK_AUTO_DRIVE_TASK_H_
+
+#define AUTO_DRIVE_PERIOD_MS	20
+
+void auto_drive_task_start(void);
+void auto_drive_task_stop(void);
+void auto_drive_task(void);
+
+#endif /* SRC_AP_TASK_AUTO_DRIVE_TASK_AUTO_DRIVE_TASK_H_ */
+</code></pre></article><article class="file" id="f21"><h3>261116_PROJECT_SmartCar_Team/Core/Src/ap/task/button_task/button_task.c<span>48줄</span></h3><pre><code>/*
+ * button_task.c
+ *
+ *  Created on: 2026. 11. 12.
+ *      Author: rhoblack
+ */
+
+#include &quot;button_task.h&quot;
+#include &quot;cmsis_os.h&quot;
+#include &quot;../../../driver/button/button.h&quot;
+#include &quot;../../../driver/lcd/lcd.h&quot;
+#include &quot;../../message.h&quot;
+
+
+static button_t btn_run_stop, btn_left, btn_right;
+
+void button_task_init(void)
+{
+	button_init(&amp;btn_run_stop, GPIOC, GPIO_PIN_0);
+	button_init(&amp;btn_left, GPIOC, GPIO_PIN_1);
+	button_init(&amp;btn_right, GPIOC, GPIO_PIN_2);
+}
+
+void button_task(void)
+{
+	if (button_getState(&amp;btn_run_stop) == ACT_RELEASE) {
+		osMessagePut(btnQueHandle, BTN_RUN_STOP, 10);
+		if (osMutexWait(lcdMutexHandle, osWaitForever) == osOK) {
+			Lcd_writeStringXY(1, 0, &quot;Btn Task RUN_STOP    &quot;);
+			osMutexRelease(lcdMutexHandle);
+		}
+	}
+	else if (button_getState(&amp;btn_left) == ACT_RELEASE) {
+		osMessagePut(btnQueHandle, BTN_LEFT, 10);
+		if (osMutexWait(lcdMutexHandle, osWaitForever) == osOK) {
+			Lcd_writeStringXY(1, 0, &quot;Btn Task LEFT       &quot;);
+			osMutexRelease(lcdMutexHandle);
+		}
+	}
+	else if (button_getState(&amp;btn_right) == ACT_RELEASE) {
+		osMessagePut(btnQueHandle, BTN_RIGHT, 10);
+		if (osMutexWait(lcdMutexHandle, osWaitForever) == osOK) {
+			Lcd_writeStringXY(1, 0, &quot;Btn Task RIGHT       &quot;);
+			osMutexRelease(lcdMutexHandle);
+		}
+	}
+}
+</code></pre></article><article class="file" id="f22"><h3>261116_PROJECT_SmartCar_Team/Core/Src/ap/task/button_task/button_task.h<span>15줄</span></h3><pre><code>/*
+ * button_task.h
+ *
+ *  Created on: 2026. 11. 12.
+ *      Author: rhoblack
+ */
+
+#ifndef SRC_AP_TASK_BUTTON_TASK_BUTTON_TASK_H_
+#define SRC_AP_TASK_BUTTON_TASK_BUTTON_TASK_H_
+
+void button_task_init(void);
+void button_task(void);
+
+#endif /* SRC_AP_TASK_BUTTON_TASK_BUTTON_TASK_H_ */
+</code></pre></article><article class="file" id="f23"><h3>261116_PROJECT_SmartCar_Team/Core/Src/ap/task/comm_task/comm_task.c<span>200줄</span></h3><pre><code>/*
+ * comm_task.c
+ *
+ *  Created on: 2026. 11. 12.
+ *      Author: kccistc
+ */
+
+#include &quot;comm_task.h&quot;
+#include &quot;usart.h&quot;
+#include &quot;../../message.h&quot;
+#include &quot;../../../driver/lcd/lcd.h&quot;
+#include &quot;FreeRTOS.h&quot;
+#include &quot;queue.h&quot;
+#include &lt;stdlib.h&gt;
+#include &lt;string.h&gt;
+
+#define RX_FRAME_LENGTH 32
+#define RX_QUEUE_LENGTH 16
+
+typedef struct {
+	char text[RX_FRAME_LENGTH];
+	uint8_t bluetooth;
+} received_command_t;
+
+typedef struct {
+	received_command_t command;
+	uint8_t byte;
+	uint8_t length;
+	uint8_t discard;
+} uart_receiver_t;
+
+static uart_receiver_t pc_rx;
+static uart_receiver_t bt_rx = {.command.bluetooth = 1};
+static StaticQueue_t rx_queue_storage;
+static uint8_t rx_items[RX_QUEUE_LENGTH * sizeof(received_command_t)];
+static QueueHandle_t rx_queue;
+static volatile uint32_t lcd_command;
+
+void comm_task_init(void)
+{
+	rx_queue = xQueueCreateStatic(RX_QUEUE_LENGTH, sizeof(received_command_t),
+			rx_items, &amp;rx_queue_storage);
+	HAL_UART_Receive_IT(&amp;huart2, &amp;pc_rx.byte, 1);
+	HAL_UART_Receive_IT(&amp;huart6, &amp;bt_rx.byte, 1);
+}
+
+static uint32_t process_command(const received_command_t *received)
+{
+	const char *text = received-&gt;text;
+	if (received-&gt;bluetooth &amp;&amp; strlen(text) == 8 &amp;&amp; strncmp(text, &quot;CTL&quot;, 3) == 0 &amp;&amp;
+			text[3] &gt;= &#x27;0&#x27; &amp;&amp; text[3] &lt;= &#x27;8&#x27; &amp;&amp; text[4] == &#x27;,&#x27;) {
+		static const comm_status_t directions[] = {
+			COMM_STOP, COMM_RUN, COMM_BACK, COMM_RIGHT, COMM_LEFT,
+			COMM_BACK_RIGHT, COMM_BACK_LEFT, COMM_AUTO_TEST, COMM_MANUAL
+		};
+		if (strcmp(&amp;text[5], &quot;500&quot;) == 0 || strcmp(&amp;text[5], &quot;999&quot;) == 0) {
+			return COMM_ENCODE(directions[text[3] - &#x27;0&#x27;], atoi(&amp;text[5])) | COMM_APP_FLAG;
+		}
+	}
+	else if (strcmp(text, &quot;RUN&quot;) == 0) {
+		return COMM_ENCODE(COMM_RUN, 0);
+	}
+	else if (strcmp(text, &quot;STOP&quot;) == 0) {
+		return COMM_ENCODE(COMM_STOP, 0);
+	}
+	else if (strcmp(text, &quot;RIGHT&quot;) == 0) {
+		return COMM_ENCODE(COMM_RIGHT, 0);
+	}
+	else if (strcmp(text, &quot;LEFT&quot;) == 0) {
+		return COMM_ENCODE(COMM_LEFT, 0);
+	}
+	else if (strcmp(text, &quot;BACK&quot;) == 0) {
+		return COMM_ENCODE(COMM_BACK, 0);
+	}
+	else if (strcmp(text, &quot;BACKRIGHT&quot;) == 0) {
+		return COMM_ENCODE(COMM_BACK_RIGHT, 0);
+	}
+	else if (strcmp(text, &quot;BACKLEFT&quot;) == 0) {
+		return COMM_ENCODE(COMM_BACK_LEFT, 0);
+	}
+	else if (strncmp(text, &quot;SPD&quot;, 3) == 0) {
+		char *end;
+		long speed = strtol(&amp;text[3], &amp;end, 10);
+		if (end != &amp;text[3] &amp;&amp; *end == &#x27;\0&#x27;) {
+			if (speed &lt; 0) speed = 0;
+			if (speed &gt;= 1000) speed = 999;
+			return COMM_ENCODE(COMM_SPD, speed);
+		}
+	}
+	return COMM_NO;
+}
+
+void comm_task(void)
+{
+	received_command_t received;
+	if (xQueueReceive(rx_queue, &amp;received, 0) == pdPASS) {
+		uint32_t command = process_command(&amp;received);
+		if (command != COMM_NO &amp;&amp; osMessagePut(commQueueHandle, command, 0) == osOK) {
+			if (COMM_STATUS(command) != COMM_AUTO_TEST &amp;&amp; COMM_STATUS(command) != COMM_MANUAL) {
+				lcd_command = command;
+			}
+		}
+	}
+}
+
+void comm_task_display(uint8_t redraw)
+{
+	static uint32_t displayed = UINT32_MAX;
+	uint32_t command = lcd_command;
+	if (!redraw &amp;&amp; command == displayed) {
+		return;
+	}
+	char text[17] = &quot;Comm            &quot;;
+	if (COMM_STATUS(command) == COMM_SPD) {
+		uint16_t speed = COMM_SPEED(command);
+		memcpy(text, &quot;Speed &quot;, 6);
+		if (speed &gt;= 100) {
+			text[6] = &#x27;0&#x27; + speed / 100;
+			text[7] = &#x27;0&#x27; + speed / 10 % 10;
+			text[8] = &#x27;0&#x27; + speed % 10;
+		}
+		else if (speed &gt;= 10) {
+			text[6] = &#x27;0&#x27; + speed / 10;
+			text[7] = &#x27;0&#x27; + speed % 10;
+		}
+		else {
+			text[6] = &#x27;0&#x27; + speed;
+		}
+	}
+	else {
+		const char *status = comm_status_text(COMM_STATUS(command));
+		memcpy(text + 6, status, strlen(status));
+	}
+	if (osMutexWait(lcdMutexHandle, 0) == osOK) {
+		Lcd_writeStringXY(1, 0, text);
+		osMutexRelease(lcdMutexHandle);
+		displayed = command;
+	}
+}
+
+static void receive_byte(uart_receiver_t *rx)
+{
+	uint8_t byte = rx-&gt;byte;
+	if (byte == &#x27;*&#x27;) {
+		if (!rx-&gt;discard &amp;&amp; rx-&gt;length &gt; 0) {
+			rx-&gt;command.text[rx-&gt;length] = &#x27;\0&#x27;;
+			BaseType_t task_woken = pdFALSE;
+			xQueueSendFromISR(rx_queue, &amp;rx-&gt;command, &amp;task_woken);
+			portYIELD_FROM_ISR(task_woken);
+		}
+		rx-&gt;length = 0;
+		rx-&gt;discard = 0;
+	}
+	else if (rx-&gt;length == 0 &amp;&amp; (byte == &#x27;\r&#x27; || byte == &#x27;\n&#x27;)) {
+		return;
+	}
+	else if (rx-&gt;length == sizeof(rx-&gt;command.text) - 1 || byte == &#x27;\0&#x27;) {
+		rx-&gt;discard = 1;
+	}
+	else if (!rx-&gt;discard) {
+		rx-&gt;command.text[rx-&gt;length++] = (char)byte;
+	}
+}
+
+static uart_receiver_t *receiver_for(UART_HandleTypeDef *huart)
+{
+	if (huart-&gt;Instance == USART2) {
+		return &amp;pc_rx;
+	}
+	if (huart-&gt;Instance == USART6) {
+		return &amp;bt_rx;
+	}
+	return NULL;
+}
+
+void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
+{
+	uart_receiver_t *rx = receiver_for(huart);
+	if (rx != NULL) {
+		if (huart-&gt;ErrorCode == HAL_UART_ERROR_NONE) {
+			receive_byte(rx);
+			HAL_UART_Receive_IT(huart, &amp;rx-&gt;byte, 1);
+		}
+		else {
+			rx-&gt;discard = 1;
+		}
+	}
+}
+
+void HAL_UART_ErrorCallback(UART_HandleTypeDef *huart)
+{
+	uart_receiver_t *rx = receiver_for(huart);
+	if (rx != NULL) {
+		rx-&gt;discard = 1;
+		if (huart-&gt;RxState == HAL_UART_STATE_READY) {
+			HAL_UART_Receive_IT(huart, &amp;rx-&gt;byte, 1);
+		}
+	}
+}
+</code></pre></article><article class="file" id="f24"><h3>261116_PROJECT_SmartCar_Team/Core/Src/ap/task/comm_task/comm_task.h<span>18줄</span></h3><pre><code>/*
+ * comm_task.h
+ *
+ *  Created on: 2026. 11. 12.
+ *      Author: kccistc
+ */
+
+#ifndef SRC_AP_TASK_COMM_TASK_COMM_TASK_H_
+#define SRC_AP_TASK_COMM_TASK_COMM_TASK_H_
+
+#include &lt;stdint.h&gt;
+
+void comm_task_init(void);
+void comm_task(void);
+void comm_task_display(uint8_t redraw);
+
+#endif /* SRC_AP_TASK_COMM_TASK_COMM_TASK_H_ */
+</code></pre></article><article class="file" id="f25"><h3>261116_PROJECT_SmartCar_Team/Core/Src/ap/task/motor_control_task/motor_control_task.c<span>201줄</span></h3><pre><code>#include &quot;motor_control_task.h&quot;
+#include &quot;../auto_drive_task/auto_drive_task.h&quot;
+#include &quot;../comm_task/comm_task.h&quot;
+#include &quot;../../../driver/dc_motor/dc_motor.h&quot;
+#include &quot;../../../driver/lcd/lcd.h&quot;
+#include &quot;../../message.h&quot;
+#include &quot;tim.h&quot;
+#include &lt;string.h&gt;
+
+#define APP_TIMEOUT_MS 500u
+#define DEFAULT_MOTOR_SPEED 900u
+
+typedef enum {MODE_MANUAL, MODE_AUTO_BUTTON, MODE_AUTO_APP} drive_mode_t;
+
+static motor_t motor_l, motor_r;
+static drive_mode_t mode = MODE_MANUAL;
+static comm_status_t motor_state = COMM_STOP;
+static comm_status_t applied_state = COMM_NO;
+static comm_status_t displayed_state = COMM_NO;
+static uint32_t last_app_command;
+static uint8_t app_auto_requested;
+static uint8_t app_driving;
+static uint16_t motor_speed = DEFAULT_MOTOR_SPEED;
+static uint16_t applied_speed;
+
+void motor_control_task_init(void)
+{
+	motor_init(&amp;motor_r, &amp;htim3, TIM_CHANNEL_3, GPIOA, GPIO_PIN_5, GPIOA, GPIO_PIN_6);
+	motor_init(&amp;motor_l, &amp;htim3, TIM_CHANNEL_1, GPIOB, GPIO_PIN_6, GPIOA, GPIO_PIN_7);
+}
+
+static void start_auto(drive_mode_t requested_mode)
+{
+	motor_stop(&amp;motor_l, &amp;motor_r);
+	motor_state = COMM_STOP;
+	app_driving = 0;
+	auto_drive_task_start();
+	mode = requested_mode;
+}
+
+static void stop_auto(void)
+{
+	if (mode != MODE_MANUAL) {
+		auto_drive_task_stop();
+		mode = MODE_MANUAL;
+		applied_state = COMM_STOP;
+		applied_speed = motor_speed;
+		displayed_state = COMM_NO;
+	}
+}
+
+static void handle_command(uint32_t command)
+{
+	comm_status_t status = COMM_STATUS(command);
+	uint8_t from_app = (command &amp; COMM_APP_FLAG) != 0;
+
+	if (status == COMM_AUTO_TEST) {
+		last_app_command = HAL_GetTick();
+		if (!app_auto_requested) {
+			app_auto_requested = 1;
+			if (mode == MODE_MANUAL) {
+				start_auto(MODE_AUTO_APP);
+			}
+			else {
+				mode = MODE_AUTO_APP;
+			}
+		}
+		return;
+	}
+
+	if (status == COMM_MANUAL) {
+		stop_auto();
+		motor_stop(&amp;motor_l, &amp;motor_r);
+		app_auto_requested = 0;
+		motor_state = COMM_STOP;
+		motor_speed = COMM_SPEED(command);
+		app_driving = 0;
+		applied_state = COMM_NO;
+		displayed_state = COMM_NO;
+		return;
+	}
+
+	if (mode != MODE_MANUAL || app_auto_requested) {
+		if (status == COMM_STOP) {
+			stop_auto();
+		}
+		return;
+	}
+
+	if (status == COMM_SPD || from_app) {
+		motor_speed = COMM_SPEED(command);
+	}
+	if (status != COMM_SPD) {
+		motor_state = status;
+		app_driving = from_app &amp;&amp; status != COMM_STOP;
+		if (app_driving) {
+			last_app_command = HAL_GetTick();
+		}
+	}
+}
+
+static void apply_manual_output(void)
+{
+	if (motor_state == applied_state &amp;&amp; motor_speed == applied_speed) {
+		return;
+	}
+
+	motor_set_speed(motor_speed);
+	if (motor_state != applied_state &amp;&amp; motor_state != COMM_STOP) {
+		motor_stop(&amp;motor_l, &amp;motor_r);
+	}
+	applied_state = motor_state;
+	applied_speed = motor_speed;
+
+	switch (motor_state) {
+	case COMM_RUN:        motor_forward(&amp;motor_l, &amp;motor_r); break;
+	case COMM_BACK:       motor_backward(&amp;motor_l, &amp;motor_r); break;
+	case COMM_LEFT:       motor_left(&amp;motor_l, &amp;motor_r); break;
+	case COMM_RIGHT:      motor_right(&amp;motor_l, &amp;motor_r); break;
+	case COMM_BACK_LEFT:  motor_backward_left(&amp;motor_l, &amp;motor_r); break;
+	case COMM_BACK_RIGHT: motor_backward_right(&amp;motor_l, &amp;motor_r); break;
+	default:              motor_stop(&amp;motor_l, &amp;motor_r); break;
+	}
+}
+
+static void display_manual_state(void)
+{
+	if (motor_state == displayed_state) {
+		return;
+	}
+	const char *state_text = comm_status_text(motor_state);
+	char text[17] = &quot;Motor           &quot;;
+	memcpy(text + 6, state_text, strlen(state_text));
+
+	if (osMutexWait(lcdMutexHandle, 0) == osOK) {
+		Lcd_writeStringXY(0, 0, text);
+		osMutexRelease(lcdMutexHandle);
+		displayed_state = motor_state;
+	}
+}
+
+void motor_control_task(void)
+{
+	osEvent event;
+	drive_mode_t previous_mode = mode;
+	uint8_t stop_requested = 0;
+	while ((event = osMessageGet(commQueueHandle, 0)).status == osEventMessage) {
+		uint32_t command = event.value.v;
+		comm_status_t status = COMM_STATUS(command);
+		stop_requested |= status == COMM_MANUAL || status == COMM_STOP;
+		handle_command(command);
+	}
+
+	osEvent button = osMessageGet(btnQueHandle, 0);
+	if (button.status == osEventMessage &amp;&amp; button.value.v == BTN_RUN_STOP) {
+		if (mode != MODE_MANUAL) {
+			stop_auto();
+		}
+		else if (!stop_requested) {
+			start_auto(MODE_AUTO_BUTTON);
+		}
+	}
+
+	if (mode == MODE_AUTO_APP &amp;&amp; HAL_GetTick() - last_app_command &gt;= APP_TIMEOUT_MS) {
+		stop_auto();
+	}
+
+	if (mode != MODE_MANUAL) {
+		auto_drive_task();
+		return;
+	}
+
+	if (app_driving &amp;&amp; HAL_GetTick() - last_app_command &gt;= APP_TIMEOUT_MS) {
+		app_driving = 0;
+		motor_state = COMM_STOP;
+	}
+
+	if (!stop_requested &amp;&amp; !app_auto_requested &amp;&amp; button.status == osEventMessage) {
+		switch (button.value.v) {
+		case BTN_LEFT:
+			motor_state = COMM_LEFT;
+			app_driving = 0;
+			break;
+		case BTN_RIGHT:
+			motor_state = COMM_RIGHT;
+			app_driving = 0;
+			break;
+		}
+	}
+
+	apply_manual_output();
+	display_manual_state();
+	comm_task_display(previous_mode != MODE_MANUAL);
+}
+
+uint32_t motor_control_task_period_ms(void)
+{
+	return mode == MODE_MANUAL ? 10u : AUTO_DRIVE_PERIOD_MS;
+}
+
+</code></pre></article><article class="file" id="f26"><h3>261116_PROJECT_SmartCar_Team/Core/Src/ap/task/motor_control_task/motor_control_task.h<span>19줄</span></h3><pre><code>/*
+ * motor_control_task.h
+ *
+ *  Created on: 2026. 11. 12.
+ *      Author: rhoblack
+ */
+
+#ifndef SRC_AP_TASK_MOTOR_CONTROL_TASK_MOTOR_CONTROL_TASK_H_
+#define SRC_AP_TASK_MOTOR_CONTROL_TASK_MOTOR_CONTROL_TASK_H_
+
+#include &lt;stdint.h&gt;
+
+uint32_t motor_control_task_period_ms(void);
+void motor_control_task_init(void);
+void motor_control_task(void);
+
+
+#endif /* SRC_AP_TASK_MOTOR_CONTROL_TASK_MOTOR_CONTROL_TASK_H_ */
+</code></pre></article><article class="file" id="f27"><h3>261116_PROJECT_SmartCar_Team/Core/Src/ap/task/sr04_task/sr04_task.c<span>146줄</span></h3><pre><code>/*
+ * sr04_task.c
+ *
+ *  Created on: 2026. 11. 14.
+ *      Author: rhoblack
+ */
+
+#include &quot;sr04_task.h&quot;
+#include &quot;cmsis_os.h&quot;
+#include &quot;tim.h&quot;
+#include &quot;../../../driver/HCSR04/HCSR04.h&quot;
+#include &quot;../../message.h&quot;
+
+#define SR04_SEQ_NUM		4
+#define SR04_ERR_MAX		3
+#define SR04_STUCK_MS		1000
+
+static hcsr04_t sr04[SR04_NUM];
+
+static const sr04_id_t sr04_seq[SR04_SEQ_NUM] = {SR04_FRONT, SR04_LEFT, SR04_FRONT, SR04_RIGHT};
+static uint8_t seq_index = 0;
+static uint8_t measuring = 0;
+static uint8_t err_count[SR04_NUM];
+
+static uint16_t filter_buf[SR04_NUM][3];
+static uint8_t filter_index[SR04_NUM];
+static uint8_t filter_ready[SR04_NUM];
+
+void sr04_task_init(void)
+{
+	HCSR04_init(&amp;sr04[SR04_FRONT], GPIOB, GPIO_PIN_10, GPIOB, GPIO_PIN_15, &amp;htim2);
+	HCSR04_init(&amp;sr04[SR04_LEFT],  GPIOB, GPIO_PIN_4,  GPIOB, GPIO_PIN_14, &amp;htim2);
+	HCSR04_init(&amp;sr04[SR04_RIGHT], GPIOB, GPIO_PIN_5,  GPIOB, GPIO_PIN_13, &amp;htim2);
+}
+
+static uint16_t sr04_median(uint16_t *buf)
+{
+	uint16_t lo = (buf[0] &lt; buf[1]) ? buf[0] : buf[1];
+	uint16_t hi = (buf[0] &lt; buf[1]) ? buf[1] : buf[0];
+
+	if (buf[2] &lt;= lo) return lo;
+	if (buf[2] &gt;= hi) return hi;
+	return buf[2];
+}
+
+static void sr04_send(sr04_id_t id, sr04_result_t result, uint16_t cm)
+{
+	osMessagePut(sr04QueHandle, SR04_MSG(id, result, cm), 0);
+}
+
+static void sr04_update(sr04_id_t id, hcsr04_status_t status, uint32_t echo_us)
+{
+	uint16_t cm;
+
+	if (status == HCSR04_ERR_NO_ECHO) {
+		filter_ready[id] = 0;
+		sr04_send(id, SR04_ERR, 0);
+		return;
+	}
+
+	if (status == HCSR04_OK) {
+		cm = HCSR04_usToCm(echo_us);
+		if (cm &gt; SR04_MAX_CM) {
+			cm = SR04_MAX_CM;
+		}
+	}
+	else {
+		cm = SR04_MAX_CM;
+	}
+
+	if (!filter_ready[id]) {
+		filter_buf[id][0] = cm;
+		filter_buf[id][1] = cm;
+		filter_buf[id][2] = cm;
+		filter_index[id] = 0;
+		filter_ready[id] = 1;
+	}
+	else {
+		filter_buf[id][filter_index[id]] = cm;
+		filter_index[id] = (filter_index[id] + 1) % 3;
+	}
+	cm = sr04_median(filter_buf[id]);
+
+	sr04_send(id, (cm &gt;= SR04_MAX_CM) ? SR04_FAR : SR04_OK, cm);
+}
+
+static void sr04_fail(sr04_id_t id)
+{
+	err_count[id]++;
+	if (err_count[id] &gt;= SR04_ERR_MAX) {
+		err_count[id] = SR04_ERR_MAX;
+		sr04_update(id, HCSR04_ERR_NO_ECHO, 0);
+	}
+}
+
+static void sr04_next(void)
+{
+	seq_index++;
+	if (seq_index &gt;= SR04_SEQ_NUM) {
+		seq_index = 0;
+	}
+}
+
+void sr04_task(void)
+{
+	sr04_id_t id = sr04_seq[seq_index];
+	hcsr04_status_t status;
+	uint32_t echo_us = 0;
+
+	if (measuring) {
+		status = HCSR04_getResult(&amp;sr04[id], &amp;echo_us);
+		if (status == HCSR04_IN_PROGRESS) {
+			return;
+		}
+		measuring = 0;
+		if (status == HCSR04_ERR_NO_ECHO) {
+			sr04_fail(id);
+		}
+		else if (status != HCSR04_ERR_NOT_STARTED) {
+			err_count[id] = 0;
+			sr04_update(id, status, echo_us);
+		}
+		sr04_next();
+		id = sr04_seq[seq_index];
+	}
+
+	if (HCSR04_start(&amp;sr04[id]) == HCSR04_OK) {
+		measuring = 1;
+	}
+	else {
+		if ((HAL_GetTick() - sr04[id].start_ms) &gt; SR04_STUCK_MS) {
+			sr04_fail(id);
+		}
+		sr04_next();
+	}
+}
+
+void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin)
+{
+	for (int i = 0; i &lt; SR04_NUM; i++) {
+		if (sr04[i].echo_pin == GPIO_Pin) {
+			HCSR04_echoISR(&amp;sr04[i]);
+		}
+	}
+}
+</code></pre></article><article class="file" id="f28"><h3>261116_PROJECT_SmartCar_Team/Core/Src/ap/task/sr04_task/sr04_task.h<span>17줄</span></h3><pre><code>/*
+ * sr04_task.h
+ *
+ *  Created on: 2026. 11. 14.
+ *      Author: rhoblack
+ */
+
+#ifndef SRC_AP_TASK_SR04_TASK_SR04_TASK_H_
+#define SRC_AP_TASK_SR04_TASK_SR04_TASK_H_
+
+#define SR04_TASK_PERIOD_MS		40
+
+void sr04_task_init(void);
+void sr04_task(void);
+
+#endif /* SRC_AP_TASK_SR04_TASK_SR04_TASK_H_ */
+</code></pre></article><article class="file" id="f29"><h3>261116_PROJECT_SmartCar_Team/Core/Src/common/delay/delay.c<span>63줄</span></h3><pre><code>/*
+ * delay.c
+ *
+ *  Created on: 2026. 10. 27.
+ *      Author: rhoblack
+ */
+
+#include &quot;delay.h&quot;
+#include &lt;stdbool.h&gt;
+
+static uint32_t s_cycles_per_us = 1;
+static bool s_ready = false;
+
+//void dwt_init(void)
+//{
+//	CoreDebug-&gt;DEMCR |= CoreDebug_DEMCR_TRCENA_Msk;
+//	DWT-&gt;CYCCNT = 0;
+//	DWT-&gt;CTRL |= DWT_CTRL_CYCCNTENA_Msk;
+//}
+//
+//uint32_t micros(void)
+//{
+//	return DWT-&gt;CYCCNT / (SystemCoreClock / 1000000);
+//}
+
+void delay_init(void)
+{
+	CoreDebug-&gt;DEMCR |= CoreDebug_DEMCR_TRCENA_Msk;
+	DWT-&gt;CTRL |= DWT_CTRL_CYCCNTENA_Msk;
+
+	s_cycles_per_us = SystemCoreClock / 1000000; // 100MHz / 1MHz =&gt; 100
+	if (s_cycles_per_us == 0) s_cycles_per_us = 1;
+	s_ready = true;
+}
+
+void delay_us(uint32_t us)
+{
+	if (!s_ready) delay_init();
+
+	uint32_t start = DWT-&gt;CYCCNT;
+	uint32_t ticks = us * s_cycles_per_us;
+
+	while((DWT-&gt;CYCCNT - start) &lt; ticks) ;
+}
+
+void delay_ms(uint32_t ms)
+{
+	while (ms-- &gt; 0) {
+		delay_us(1000);
+	}
+}
+
+uint32_t delay_elapsed_us(uint32_t start_cycle)
+{
+	return (DWT-&gt;CYCCNT - start_cycle) / s_cycles_per_us;
+}
+
+uint32_t delay_get_cycle(void)
+{
+	if (!s_ready) delay_init();
+	return DWT-&gt;CYCCNT;
+}
+</code></pre></article><article class="file" id="f30"><h3>261116_PROJECT_SmartCar_Team/Core/Src/common/delay/delay.h<span>22줄</span></h3><pre><code>/*
+ * delay.h
+ *
+ *  Created on: 2026. 10. 27.
+ *      Author: rhoblack
+ */
+
+#ifndef SRC_COMMON_DELAY_H_
+#define SRC_COMMON_DELAY_H_
+
+#include &quot;stm32f4xx_hal.h&quot;
+
+
+void delay_init(void);
+void delay_us(uint32_t us);
+void delay_ms(uint32_t ms);
+uint32_t delay_elapsed_us(uint32_t start_cycle);
+uint32_t delay_get_cycle(void);
+
+
+#endif /* SRC_COMMON_DELAY_H_ */
+</code></pre></article><article class="file" id="f31"><h3>261116_PROJECT_SmartCar_Team/Core/Src/driver/HCSR04/HCSR04.c<span>139줄</span></h3><pre><code>/*
+ * HCSR04.c
+ *
+ *  Created on: 2026. 10. 28.
+ *      Author: rhoblack
+ */
+
+#include &quot;HCSR04.h&quot;
+#include &quot;../../common/delay/delay.h&quot;
+#include &lt;stdbool.h&gt;
+
+#define RISE_TIMEOUT_MS		5
+#define FALL_TIMEOUT_MS		50
+
+
+void HCSR04_init(hcsr04_t *sr04,
+		GPIO_TypeDef *t_port, uint16_t t_pin,
+		GPIO_TypeDef *e_port, uint16_t e_pin,
+		TIM_HandleTypeDef *htim)
+{
+	sr04-&gt;trig_port = t_port;
+	sr04-&gt;trig_pin = t_pin;
+	sr04-&gt;echo_port = e_port;
+	sr04-&gt;echo_pin = e_pin;
+	sr04-&gt;state = HCSR04_STATE_IDLE;
+
+	delay_init();
+	HAL_GPIO_WritePin(sr04-&gt;trig_port, sr04-&gt;trig_pin, GPIO_PIN_RESET);
+	HAL_TIM_Base_Start(htim);	// 3개의 센서가 같은 타이머 공유: 이미 시작된 경우 HAL_ERROR 반환
+
+	sr04-&gt;htim = htim;			// 마지막에 저장: htim이 NULL이면 ISR이 아무것도 하지 않음
+}
+
+static bool echo_is_high(hcsr04_t *sr04)
+{
+	return (HAL_GPIO_ReadPin(sr04-&gt;echo_port, sr04-&gt;echo_pin) == GPIO_PIN_SET);
+}
+
+hcsr04_status_t HCSR04_start(hcsr04_t *sr04)
+{
+	if (sr04-&gt;state == HCSR04_STATE_WAIT_RISE || sr04-&gt;state == HCSR04_STATE_WAIT_FALL) {
+		return HCSR04_ERR_BUSY;
+	}
+	if (echo_is_high(sr04)) {
+		return HCSR04_ERR_BUSY;
+	}
+	sr04-&gt;start_ms = HAL_GetTick();
+	sr04-&gt;state = HCSR04_STATE_WAIT_RISE;
+
+	HAL_GPIO_WritePin(sr04-&gt;trig_port, sr04-&gt;trig_pin, GPIO_PIN_SET);
+	delay_us(10);
+	HAL_GPIO_WritePin(sr04-&gt;trig_port, sr04-&gt;trig_pin, GPIO_PIN_RESET);
+	return HCSR04_OK;
+}
+
+void HCSR04_echoISR(hcsr04_t *sr04)
+{
+	if (sr04-&gt;htim == NULL) {	// 초기화 전에 들어온 엣지는 무시
+		return;
+	}
+	uint32_t cnt = __HAL_TIM_GET_COUNTER(sr04-&gt;htim);
+	bool high = echo_is_high(sr04);
+
+	if ((sr04-&gt;state == HCSR04_STATE_WAIT_RISE) &amp;&amp; high) {
+		sr04-&gt;rise_cnt = cnt;
+		sr04-&gt;state = HCSR04_STATE_WAIT_FALL;
+	}
+	else if ((sr04-&gt;state == HCSR04_STATE_WAIT_FALL) &amp;&amp; !high) {
+		sr04-&gt;fall_cnt = cnt;
+		sr04-&gt;state = HCSR04_STATE_DONE;
+	}
+}
+
+static uint32_t timer_diff(TIM_HandleTypeDef *htim, uint32_t start, uint32_t end)
+{
+	uint32_t arr = __HAL_TIM_GET_AUTORELOAD(htim);
+
+	if (end &gt;= start) {
+		return end - start;
+	}
+	else {
+		return (arr - start) + end + 1;
+	}
+}
+
+hcsr04_status_t HCSR04_getResult(hcsr04_t *sr04, uint32_t *echo_us)
+{
+	hcsr04_status_t ret;
+	uint32_t elapsed_ms = HAL_GetTick() - sr04-&gt;start_ms;
+
+	// 상태 확인 ~ 변경 사이에 Echo ISR이 끼어들면 결과를 잃기때문에 잠깐 인터럽트 금지
+	uint32_t primask = __get_PRIMASK();
+	__disable_irq();
+
+	switch (sr04-&gt;state)
+	{
+	case HCSR04_STATE_WAIT_RISE:
+		if (elapsed_ms &lt;= RISE_TIMEOUT_MS) {
+			ret = HCSR04_IN_PROGRESS;
+		}
+		else {
+			sr04-&gt;state = HCSR04_STATE_IDLE;
+			ret = HCSR04_ERR_NO_ECHO;
+		}
+		break;
+	case HCSR04_STATE_WAIT_FALL:
+		if (elapsed_ms &lt;= FALL_TIMEOUT_MS) {
+			ret = HCSR04_IN_PROGRESS;
+		}
+		else {
+			sr04-&gt;state = HCSR04_STATE_IDLE;
+			ret = HCSR04_ERR_OUT_OF_RANGE;
+		}
+		break;
+	case HCSR04_STATE_DONE:
+		*echo_us = timer_diff(sr04-&gt;htim, sr04-&gt;rise_cnt, sr04-&gt;fall_cnt);
+		sr04-&gt;state = HCSR04_STATE_IDLE;
+		if (*echo_us &gt; HCSR04_MAX_ECHO_US) {
+			ret = HCSR04_ERR_OUT_OF_RANGE;
+		}
+		else {
+			ret = HCSR04_OK;
+		}
+		break;
+	case HCSR04_STATE_IDLE:
+	default:
+		ret = HCSR04_ERR_NOT_STARTED;
+		break;
+	}
+
+	__set_PRIMASK(primask);
+	return ret;
+}
+
+uint16_t HCSR04_usToCm(uint32_t echo_us)
+{
+	return (uint16_t)(echo_us / 58);	// 음속 340m/s, 왕복 -&gt; 1cm당 약 58us
+}
+</code></pre></article><article class="file" id="f32"><h3>261116_PROJECT_SmartCar_Team/Core/Src/driver/HCSR04/HCSR04.h<span>54줄</span></h3><pre><code>/*
+ * HCSR04.h
+ *
+ *  Created on: 2026. 10. 28.
+ *      Author: rhoblack
+ */
+
+#ifndef SRC_DRIVER_HCSR04_HCSR04_H_
+#define SRC_DRIVER_HCSR04_HCSR04_H_
+
+#include &quot;stm32f4xx_hal.h&quot;
+
+#define HCSR04_MAX_ECHO_US	23200	// 400cm * 58us (측정 가능한 최대 거리)
+
+typedef enum {
+	HCSR04_OK = 0,
+	HCSR04_IN_PROGRESS,
+	HCSR04_ERR_NOT_STARTED,
+	HCSR04_ERR_BUSY,
+	HCSR04_ERR_NO_ECHO,			// Echo 상승 엣지 없음 -&gt; 센서 응답 없음 (배선/고장)
+	HCSR04_ERR_OUT_OF_RANGE		// Echo가 너무 김 -&gt; 측정 범위 밖 (장애물 없음)
+} hcsr04_status_t;
+
+typedef enum {
+	HCSR04_STATE_IDLE,
+	HCSR04_STATE_WAIT_RISE,
+	HCSR04_STATE_WAIT_FALL,
+	HCSR04_STATE_DONE
+} hcsr04_state_t;
+
+typedef struct {
+	GPIO_TypeDef *trig_port;
+	uint16_t trig_pin;
+	GPIO_TypeDef *echo_port;
+	uint16_t echo_pin;
+	TIM_HandleTypeDef *htim;			// 1us 단위로 동작하는 타이머 (센서끼리 공유 가능)
+
+	volatile hcsr04_state_t state;		// ISR과 태스크가 같이 사용
+	volatile uint32_t rise_cnt;
+	volatile uint32_t fall_cnt;
+	uint32_t start_ms;
+} hcsr04_t;
+
+void HCSR04_init(hcsr04_t *sr04,
+		GPIO_TypeDef *t_port, uint16_t t_pin,
+		GPIO_TypeDef *e_port, uint16_t e_pin,
+		TIM_HandleTypeDef *htim);
+hcsr04_status_t HCSR04_start(hcsr04_t *sr04);
+void HCSR04_echoISR(hcsr04_t *sr04);
+hcsr04_status_t HCSR04_getResult(hcsr04_t *sr04, uint32_t *echo_us);
+uint16_t HCSR04_usToCm(uint32_t echo_us);
+
+#endif /* SRC_DRIVER_HCSR04_HCSR04_H_ */
+</code></pre></article><article class="file" id="f33"><h3>261116_PROJECT_SmartCar_Team/Core/Src/driver/button/button.c<span>35줄</span></h3><pre><code>/*
+ * button.c
+ *
+ *  Created on: 2026. 10. 16.
+ *      Author: rhoblack
+ */
+
+#include &quot;button.h&quot;
+
+void button_init(button_t *btn, GPIO_TypeDef* GPIOx, uint16_t GPIO_Pin)
+{
+	btn-&gt;GPIOx = GPIOx;
+	btn-&gt;GPIO_Pin = GPIO_Pin;
+	btn-&gt;prevState = RELEASED;
+}
+
+button_state_t button_getState(button_t *btn)
+{
+	int curState;
+
+	curState = HAL_GPIO_ReadPin(btn-&gt;GPIOx, btn-&gt;GPIO_Pin);
+
+	if ((btn-&gt;prevState == RELEASED) &amp;&amp; (curState == PUSHED)) {
+		btn-&gt;prevState = PUSHED;
+		HAL_Delay(5); // debounce code
+		return ACT_PUSH;
+	}
+	else if ((btn-&gt;prevState == PUSHED) &amp;&amp; (curState == RELEASED)) {
+		btn-&gt;prevState = RELEASED;
+		HAL_Delay(5); // debounce code
+		return ACT_RELEASE;
+	}
+	return NO_ACT;
+}
+</code></pre></article><article class="file" id="f34"><h3>261116_PROJECT_SmartCar_Team/Core/Src/driver/button/button.h<span>33줄</span></h3><pre><code>/*
+ * button.h
+ *
+ *  Created on: 2026. 10. 16.
+ *      Author: rhoblack
+ */
+
+#ifndef SRC_DRIVER_BUTTON_BUTTON_H_
+#define SRC_DRIVER_BUTTON_BUTTON_H_
+
+#include &quot;stm32f4xx_hal.h&quot;
+
+typedef enum {
+	NO_ACT,
+	ACT_PUSH,
+	ACT_RELEASE,
+}button_state_t;
+
+typedef struct {
+	GPIO_TypeDef* GPIOx;
+	uint16_t GPIO_Pin;
+	int prevState;
+}button_t;
+
+enum {PUSHED=0, RELEASED};
+
+void button_init(button_t *btn, GPIO_TypeDef* GPIOx, uint16_t GPIO_Pin);
+button_state_t button_getState(button_t *btn);
+
+
+
+#endif /* SRC_DRIVER_BUTTON_BUTTON_H_ */
+</code></pre></article><article class="file" id="f35"><h3>261116_PROJECT_SmartCar_Team/Core/Src/driver/dc_motor/dc_motor.c<span>119줄</span></h3><pre><code>/*
+ * dc_motor.c
+ *
+ *  Created on: 2026. 11. 11.
+ *      Author: rhoblack
+ */
+
+#include &quot;dc_motor.h&quot;
+
+static int16_t motor_speed = 0;
+
+void motor_init(motor_t *motor, TIM_HandleTypeDef *htim, uint32_t Ch,
+		GPIO_TypeDef* GPIO1,uint16_t GPIO1_Pin,
+		GPIO_TypeDef* GPIO2,uint16_t GPIO2_Pin)
+{
+	motor-&gt;htim = htim;
+	motor-&gt;Ch = Ch;
+	motor-&gt;GPIO1 = GPIO1;
+	motor-&gt;GPIO1_Pin = GPIO1_Pin;
+	motor-&gt;GPIO2 = GPIO2;
+	motor-&gt;GPIO2_Pin = GPIO2_Pin;
+}
+
+void motor_set_speed(int16_t speed)
+{
+	if (speed &gt;= 1000) {
+		speed = 999;
+	}
+	else if (speed &lt; 0) {
+		speed = 0;
+	}
+
+	motor_speed = speed;
+}
+
+void motor_stop(motor_t *motor_left, motor_t *motor_right)
+{
+	  HAL_TIM_PWM_Stop(motor_left-&gt;htim, motor_left-&gt;Ch);
+	  HAL_TIM_PWM_Stop(motor_right-&gt;htim, motor_right-&gt;Ch);
+}
+
+void motor_forward(motor_t *motor_left, motor_t *motor_right)
+{
+	  __HAL_TIM_SET_COMPARE(motor_left-&gt;htim, motor_left-&gt;Ch, motor_speed);
+	  HAL_GPIO_WritePin(motor_left-&gt;GPIO1, motor_left-&gt;GPIO1_Pin, GPIO_PIN_SET);
+	  HAL_GPIO_WritePin(motor_left-&gt;GPIO2, motor_left-&gt;GPIO2_Pin, GPIO_PIN_RESET);
+
+	  __HAL_TIM_SET_COMPARE(motor_right-&gt;htim, motor_right-&gt;Ch, motor_speed);
+	  HAL_GPIO_WritePin(motor_right-&gt;GPIO1, motor_right-&gt;GPIO1_Pin, GPIO_PIN_SET);
+	  HAL_GPIO_WritePin(motor_right-&gt;GPIO2, motor_right-&gt;GPIO2_Pin, GPIO_PIN_RESET);
+
+	  HAL_TIM_PWM_Start(motor_left-&gt;htim, motor_left-&gt;Ch);
+	  HAL_TIM_PWM_Start(motor_right-&gt;htim, motor_right-&gt;Ch);
+}
+
+void motor_backward(motor_t *motor_left, motor_t *motor_right)
+{
+	  __HAL_TIM_SET_COMPARE(motor_left-&gt;htim, motor_left-&gt;Ch, motor_speed);
+	  HAL_GPIO_WritePin(motor_left-&gt;GPIO1, motor_left-&gt;GPIO1_Pin, GPIO_PIN_RESET);
+	  HAL_GPIO_WritePin(motor_left-&gt;GPIO2, motor_left-&gt;GPIO2_Pin, GPIO_PIN_SET);
+
+	  __HAL_TIM_SET_COMPARE(motor_right-&gt;htim, motor_right-&gt;Ch, motor_speed);
+	  HAL_GPIO_WritePin(motor_right-&gt;GPIO1, motor_right-&gt;GPIO1_Pin, GPIO_PIN_RESET);
+	  HAL_GPIO_WritePin(motor_right-&gt;GPIO2, motor_right-&gt;GPIO2_Pin, GPIO_PIN_SET);
+
+	  HAL_TIM_PWM_Start(motor_left-&gt;htim, motor_left-&gt;Ch);
+	  HAL_TIM_PWM_Start(motor_right-&gt;htim, motor_right-&gt;Ch);
+}
+
+void motor_left(motor_t *motor_left, motor_t *motor_right)
+{
+	  __HAL_TIM_SET_COMPARE(motor_left-&gt;htim, motor_left-&gt;Ch, motor_speed);
+	  HAL_GPIO_WritePin(motor_left-&gt;GPIO1, motor_left-&gt;GPIO1_Pin, GPIO_PIN_RESET);
+	  HAL_GPIO_WritePin(motor_left-&gt;GPIO2, motor_left-&gt;GPIO2_Pin, GPIO_PIN_RESET);
+
+	  __HAL_TIM_SET_COMPARE(motor_right-&gt;htim, motor_right-&gt;Ch, motor_speed);
+	  HAL_GPIO_WritePin(motor_right-&gt;GPIO1, motor_right-&gt;GPIO1_Pin, GPIO_PIN_SET);
+	  HAL_GPIO_WritePin(motor_right-&gt;GPIO2, motor_right-&gt;GPIO2_Pin, GPIO_PIN_RESET);
+
+	  HAL_TIM_PWM_Start(motor_left-&gt;htim, motor_left-&gt;Ch);
+	  HAL_TIM_PWM_Start(motor_right-&gt;htim, motor_right-&gt;Ch);
+}
+
+void motor_right(motor_t *motor_left, motor_t *motor_right)
+{
+	  __HAL_TIM_SET_COMPARE(motor_left-&gt;htim, motor_left-&gt;Ch, motor_speed);
+	  HAL_GPIO_WritePin(motor_left-&gt;GPIO1, motor_left-&gt;GPIO1_Pin, GPIO_PIN_SET);
+	  HAL_GPIO_WritePin(motor_left-&gt;GPIO2, motor_left-&gt;GPIO2_Pin, GPIO_PIN_RESET);
+
+	  __HAL_TIM_SET_COMPARE(motor_right-&gt;htim, motor_right-&gt;Ch, motor_speed);
+	  HAL_GPIO_WritePin(motor_right-&gt;GPIO1, motor_right-&gt;GPIO1_Pin, GPIO_PIN_RESET);
+	  HAL_GPIO_WritePin(motor_right-&gt;GPIO2, motor_right-&gt;GPIO2_Pin, GPIO_PIN_RESET);
+
+	  HAL_TIM_PWM_Start(motor_left-&gt;htim, motor_left-&gt;Ch);
+	  HAL_TIM_PWM_Start(motor_right-&gt;htim, motor_right-&gt;Ch);
+}
+
+static void motor_backward_turn(motor_t *stopped, motor_t *driven)
+{
+	HAL_TIM_PWM_Stop(stopped-&gt;htim, stopped-&gt;Ch);
+	HAL_GPIO_WritePin(stopped-&gt;GPIO1, stopped-&gt;GPIO1_Pin, GPIO_PIN_RESET);
+	HAL_GPIO_WritePin(stopped-&gt;GPIO2, stopped-&gt;GPIO2_Pin, GPIO_PIN_RESET);
+
+	__HAL_TIM_SET_COMPARE(driven-&gt;htim, driven-&gt;Ch, motor_speed);
+	HAL_GPIO_WritePin(driven-&gt;GPIO1, driven-&gt;GPIO1_Pin, GPIO_PIN_RESET);
+	HAL_GPIO_WritePin(driven-&gt;GPIO2, driven-&gt;GPIO2_Pin, GPIO_PIN_SET);
+	HAL_TIM_PWM_Start(driven-&gt;htim, driven-&gt;Ch);
+}
+
+void motor_backward_left(motor_t *motor_left, motor_t *motor_right)
+{
+	motor_backward_turn(motor_left, motor_right);
+}
+
+void motor_backward_right(motor_t *motor_left, motor_t *motor_right)
+{
+	motor_backward_turn(motor_right, motor_left);
+}
+</code></pre></article><article class="file" id="f36"><h3>261116_PROJECT_SmartCar_Team/Core/Src/driver/dc_motor/dc_motor.h<span>37줄</span></h3><pre><code>/*
+ * dc_motor.h
+ *
+ *  Created on: 2026. 11. 11.
+ *      Author: rhoblack
+ */
+
+#ifndef SRC_DRIVER_DC_MOTOR_DC_MOTOR_H_
+#define SRC_DRIVER_DC_MOTOR_DC_MOTOR_H_
+
+#include &quot;stm32f4xx_hal.h&quot;
+
+typedef struct {
+	TIM_HandleTypeDef *htim;
+	uint32_t Ch;
+	GPIO_TypeDef* GPIO1;
+	uint16_t GPIO1_Pin;
+	GPIO_TypeDef* GPIO2;
+	uint16_t GPIO2_Pin;
+}motor_t;
+
+void motor_init(motor_t *motor, TIM_HandleTypeDef *htim, uint32_t Ch,
+		GPIO_TypeDef* GPIO1,uint16_t GPIO1_Pin,
+		GPIO_TypeDef* GPIO2,uint16_t GPIO2_Pin);
+void motor_set_speed(int16_t speed);
+void motor_stop(motor_t *motor_left, motor_t *motor_right);
+void motor_forward(motor_t *motor_left, motor_t *motor_right);
+void motor_backward(motor_t *motor_left, motor_t *motor_right);
+void motor_left(motor_t *motor_left, motor_t *motor_right);
+void motor_right(motor_t *motor_left, motor_t *motor_right);
+
+
+void motor_backward_left(motor_t *motor_left, motor_t *motor_right);
+void motor_backward_right(motor_t *motor_left, motor_t *motor_right);
+
+#endif /* SRC_DRIVER_DC_MOTOR_DC_MOTOR_H_ */
+</code></pre></article><article class="file" id="f37"><h3>261116_PROJECT_SmartCar_Team/Core/Src/driver/lcd/lcd.c<span>147줄</span></h3><pre><code>/*
+ * lcd.c
+ *
+ *  Created on: 2026. 10. 21.
+ *      Author: rhoblack
+ */
+
+#include &quot;lcd.h&quot;
+
+#define LCD_RS		0
+#define LCD_RW		1
+#define LCD_E		2
+#define LCD_BL		3
+
+I2C_HandleTypeDef *lcd_hi2c;
+
+uint8_t lcdData = 0;
+
+void Lcd_sendData(uint8_t data)
+{
+	HAL_I2C_Master_Transmit(lcd_hi2c, 0x27&lt;&lt;1, &amp;data, 1, 100);
+}
+
+void Lcd_cmdMode(void)
+{
+	lcdData &amp;= ~(1 &lt;&lt; LCD_RS);
+}
+
+void Lcd_dataMode(void)
+{
+	lcdData |= (1 &lt;&lt; LCD_RS);
+}
+
+void Lcd_writeMode(void)
+{
+	lcdData &amp;= ~(1 &lt;&lt; LCD_RW);
+}
+
+void Lcd_enHigh(void)
+{
+	lcdData |= (1 &lt;&lt; LCD_E);
+	Lcd_sendData(lcdData); // send data into i2c interface.
+}
+
+void Lcd_enLow(void)
+{
+	lcdData &amp;= ~(1 &lt;&lt; LCD_E);
+	Lcd_sendData(lcdData); // send data into i2c interface.
+}
+
+void Lcd_backlightOn(void)
+{
+	lcdData |= (1 &lt;&lt; LCD_BL);
+	Lcd_sendData(lcdData); // send data into i2c interface.
+}
+
+void Lcd_backlightOff(void)
+{
+	lcdData &amp;= ~(1 &lt;&lt; LCD_BL);
+	Lcd_sendData(lcdData); // send data into i2c interface.
+}
+
+void Lcd_writeNibble(uint8_t data)
+{
+	Lcd_enHigh();
+	lcdData = (lcdData &amp; 0x0f) | (data &amp; 0xf0);
+	Lcd_sendData(lcdData); // send data into i2c interface.
+	Lcd_enLow();
+}
+
+void Lcd_writeByte(uint8_t data)
+{
+	Lcd_writeNibble(data); // data 상위 4bit 전송
+	data &lt;&lt;= 4;
+	Lcd_writeNibble(data); // data 하위 4bit 전송
+}
+
+void Lcd_writeCmdData(uint8_t data)
+{
+	Lcd_cmdMode();
+	Lcd_writeMode();
+	Lcd_writeByte(data);
+}
+
+void Lcd_writeCharData(uint8_t data)
+{
+	Lcd_dataMode();
+	Lcd_writeMode();
+	Lcd_writeByte(data);
+}
+
+void Lcd_init(I2C_HandleTypeDef *hi2c)
+{
+	lcd_hi2c = hi2c;
+	HAL_Delay(40);
+	Lcd_cmdMode();
+	Lcd_writeMode();
+	Lcd_writeNibble(0x30);
+	HAL_Delay(5);
+	Lcd_writeNibble(0x30);
+	HAL_Delay(1);
+	Lcd_writeNibble(0x30);
+
+	Lcd_writeNibble(0x20);
+	Lcd_writeByte(0x28); // Fucntion set 4bit
+	Lcd_writeByte(0x08); // display off
+	Lcd_writeByte(0x01); // display clear
+	Lcd_writeByte(0x06); // entry mode set
+	Lcd_writeByte(0x0C); // display on
+	Lcd_backlightOn();
+}
+
+void Lcd_writeString(char *str)
+{
+	for (int i=0; str[i]; i++) {
+		Lcd_writeCharData(str[i]);
+	}
+}
+
+void Lcd_gotoXY(uint8_t row, uint8_t col)
+{
+	col %= 16;
+	row %= 2;
+
+	uint8_t lcdRegAddr = (0x40 * row) + col;
+	uint8_t cmd = 0x80 + lcdRegAddr;
+	Lcd_writeCmdData(cmd);
+}
+
+void Lcd_writeStringXY(uint8_t row, uint8_t col, char *str)
+{
+	Lcd_gotoXY(row, col);
+	Lcd_writeString(str);
+}
+
+
+
+
+
+
+
+
+
+
+
+
+</code></pre></article><article class="file" id="f38"><h3>261116_PROJECT_SmartCar_Team/Core/Src/driver/lcd/lcd.h<span>24줄</span></h3><pre><code>/*
+ * lcd.h
+ *
+ *  Created on: 2026. 10. 21.
+ *      Author: rhoblack
+ */
+
+#ifndef SRC_DRIVER_LCD_LCD_H_
+#define SRC_DRIVER_LCD_LCD_H_
+
+#include &quot;stm32f4xx_hal.h&quot;
+
+void Lcd_backlightOn(void);
+void Lcd_backlightOff(void);
+void Lcd_writeCmdData(uint8_t data);
+void Lcd_writeCharData(uint8_t data);
+void Lcd_init(I2C_HandleTypeDef *hi2c);
+void Lcd_writeString(char *str);
+void Lcd_gotoXY(uint8_t row, uint8_t col);
+void Lcd_writeStringXY(uint8_t row, uint8_t col, char *str);
+
+
+#endif /* SRC_DRIVER_LCD_LCD_H_ */
+</code></pre></article><article class="file" id="f39"><h3>261116_PROJECT_SmartCar_Team/261116_PROJECT_SmartCar_Team.ioc<span>252줄</span></h3><pre><code>#MicroXplorer Configuration settings - do not modify
+CAD.formats=
+CAD.pinconfig=
+CAD.provider=
+FREERTOS.FootprintOK=true
+FREERTOS.IPParameters=Tasks01,FootprintOK,configUSE_NEWLIB_REENTRANT,Queues01,Mutexes01
+FREERTOS.Mutexes01=lcdMutex,Dynamic,NULL,Available
+FREERTOS.Queues01=btnQue,16,uint32_t,0,Dynamic,NULL,NULL;commQueue,16,uint32_t,0,Dynamic,NULL,NULL;sr04Que,16,uint32_t,0,Dynamic,NULL,NULL
+FREERTOS.Tasks01=defaultTask,0,128,StartDefaultTask,Default,NULL,Dynamic,NULL,NULL;MotorTask,0,128,StartMotorTask,Default,NULL,Dynamic,NULL,NULL;ButtonTask,0,128,StartButtonTask,Default,NULL,Dynamic,NULL,NULL;CommTask,0,128,StartCommTask,Default,NULL,Dynamic,NULL,NULL;Sr04Task,0,128,StartSr04Task,Default,NULL,Dynamic,NULL,NULL
+FREERTOS.configUSE_NEWLIB_REENTRANT=1
+File.Version=6
+GPIO.groupedBy=Group By Peripherals
+KeepUserPlacement=false
+Mcu.CPN=STM32F411RET6
+Mcu.Family=STM32F4
+Mcu.IP0=FREERTOS
+Mcu.IP1=I2C1
+Mcu.IP2=NVIC
+Mcu.IP3=RCC
+Mcu.IP4=SYS
+Mcu.IP5=TIM2
+Mcu.IP6=TIM3
+Mcu.IP7=USART2
+Mcu.IP8=USART6
+Mcu.IPNb=9
+Mcu.Name=STM32F411R(C-E)Tx
+Mcu.Package=LQFP64
+Mcu.Pin0=PH0 - OSC_IN
+Mcu.Pin1=PH1 - OSC_OUT
+Mcu.Pin10=PB10
+Mcu.Pin11=PB13
+Mcu.Pin12=PB14
+Mcu.Pin13=PB15
+Mcu.Pin14=PC6
+Mcu.Pin15=PC8
+Mcu.Pin16=PA11
+Mcu.Pin17=PA12
+Mcu.Pin18=PA13
+Mcu.Pin19=PA14
+Mcu.Pin2=PC0
+Mcu.Pin20=PB4
+Mcu.Pin21=PB5
+Mcu.Pin22=PB6
+Mcu.Pin23=PB8
+Mcu.Pin24=PB9
+Mcu.Pin25=VP_FREERTOS_VS_CMSIS_V1
+Mcu.Pin26=VP_SYS_VS_tim10
+Mcu.Pin27=VP_TIM2_VS_ClockSourceINT
+Mcu.Pin28=VP_TIM3_VS_ClockSourceINT
+Mcu.Pin3=PC1
+Mcu.Pin4=PC2
+Mcu.Pin5=PA2
+Mcu.Pin6=PA3
+Mcu.Pin7=PA5
+Mcu.Pin8=PA6
+Mcu.Pin9=PA7
+Mcu.PinsNb=29
+Mcu.ThirdPartyNb=0
+Mcu.UserConstants=
+Mcu.UserName=STM32F411RETx
+MxCube.Version=6.18.1
+MxDb.Version=DB.6.0.181
+NVIC.BusFault_IRQn=true\:0\:0\:false\:false\:true\:false\:false\:false\:false
+NVIC.DebugMonitor_IRQn=true\:0\:0\:false\:false\:true\:false\:false\:false\:false
+NVIC.EXTI15_10_IRQn=true\:5\:0\:false\:false\:true\:true\:true\:true\:true
+NVIC.ForceEnableDMAVector=true
+NVIC.HardFault_IRQn=true\:0\:0\:false\:false\:true\:false\:false\:false\:false
+NVIC.MemoryManagement_IRQn=true\:0\:0\:false\:false\:true\:false\:false\:false\:false
+NVIC.NonMaskableInt_IRQn=true\:0\:0\:false\:false\:true\:false\:false\:false\:false
+NVIC.PendSV_IRQn=true\:15\:0\:false\:false\:false\:true\:false\:false\:false
+NVIC.PriorityGroup=NVIC_PRIORITYGROUP_4
+NVIC.SVCall_IRQn=true\:0\:0\:false\:false\:false\:false\:false\:false\:false
+NVIC.SavedPendsvIrqHandlerGenerated=true
+NVIC.SavedSvcallIrqHandlerGenerated=true
+NVIC.SavedSystickIrqHandlerGenerated=true
+NVIC.SysTick_IRQn=true\:15\:0\:false\:false\:false\:true\:false\:true\:false
+NVIC.TIM1_UP_TIM10_IRQn=true\:15\:0\:false\:false\:true\:false\:false\:true\:true
+NVIC.TimeBase=TIM1_UP_TIM10_IRQn
+NVIC.TimeBaseIP=TIM10
+NVIC.USART2_IRQn=true\:5\:0\:false\:false\:true\:true\:true\:true\:true
+NVIC.USART6_IRQn=true\:5\:0\:false\:false\:true\:true\:true\:true\:true
+NVIC.UsageFault_IRQn=true\:0\:0\:false\:false\:true\:false\:false\:false\:false
+PA11.Mode=Asynchronous
+PA11.Signal=USART6_TX
+PA12.Locked=true
+PA12.Mode=Asynchronous
+PA12.Signal=USART6_RX
+PA13.Mode=Serial_Wire
+PA13.Signal=SYS_JTMS-SWDIO
+PA14.Mode=Serial_Wire
+PA14.Signal=SYS_JTCK-SWCLK
+PA2.Mode=Asynchronous
+PA2.Signal=USART2_TX
+PA3.Mode=Asynchronous
+PA3.Signal=USART2_RX
+PA5.Locked=true
+PA5.Signal=GPIO_Output
+PA6.Locked=true
+PA6.Signal=GPIO_Output
+PA7.Locked=true
+PA7.Signal=GPIO_Output
+PB10.Locked=true
+PB10.Signal=GPIO_Output
+PB13.GPIOParameters=GPIO_ModeDefaultEXTI
+PB13.GPIO_ModeDefaultEXTI=GPIO_MODE_IT_RISING_FALLING
+PB13.Locked=true
+PB13.Signal=GPXTI13
+PB14.GPIOParameters=GPIO_ModeDefaultEXTI
+PB14.GPIO_ModeDefaultEXTI=GPIO_MODE_IT_RISING_FALLING
+PB14.Locked=true
+PB14.Signal=GPXTI14
+PB15.GPIOParameters=GPIO_ModeDefaultEXTI
+PB15.GPIO_ModeDefaultEXTI=GPIO_MODE_IT_RISING_FALLING
+PB15.Locked=true
+PB15.Signal=GPXTI15
+PB4.Locked=true
+PB4.Signal=GPIO_Output
+PB5.Locked=true
+PB5.Signal=GPIO_Output
+PB6.Locked=true
+PB6.Signal=GPIO_Output
+PB8.Mode=I2C
+PB8.Signal=I2C1_SCL
+PB9.Locked=true
+PB9.Mode=I2C
+PB9.Signal=I2C1_SDA
+PC0.Locked=true
+PC0.Signal=GPIO_Input
+PC1.Locked=true
+PC1.Signal=GPIO_Input
+PC2.Locked=true
+PC2.Signal=GPIO_Input
+PC6.Locked=true
+PC6.Signal=S_TIM3_CH1
+PC8.Locked=true
+PC8.Signal=S_TIM3_CH3
+PCC.Bar.Display=Horizontal Bar
+PCC.Checker=false
+PCC.Display=Plot\: All Steps
+PCC.Line=STM32F411
+PCC.MCU=STM32F411R(C-E)Tx
+PCC.PartNumber=STM32F411RETx
+PCC.SequenceTime=1.0 ms
+PCC.SequenceTime.Unit=ms
+PCC.Series=STM32F4
+PCC.Temperature=25
+PCC.Vdd=1.7
+PH0\ -\ OSC_IN.Mode=HSE-External-Oscillator
+PH0\ -\ OSC_IN.Signal=RCC_OSC_IN
+PH1\ -\ OSC_OUT.Mode=HSE-External-Oscillator
+PH1\ -\ OSC_OUT.Signal=RCC_OSC_OUT
+PinOutPanel.RotationAngle=0
+ProjectManager.AskForMigrate=true
+ProjectManager.BackupPrevious=false
+ProjectManager.CompilerLinker=GCC
+ProjectManager.CompilerOptimize=6
+ProjectManager.ComputerToolchain=false
+ProjectManager.CoupleFile=true
+ProjectManager.CustomerFirmwarePackage=
+ProjectManager.DefaultFWLocation=true
+ProjectManager.DeletePrevious=true
+ProjectManager.DeviceId=STM32F411RETx
+ProjectManager.FirmwarePackage=STM32Cube FW_F4 V1.28.3
+ProjectManager.FreePins=false
+ProjectManager.FreePinsContext=
+ProjectManager.HalAssertFull=false
+ProjectManager.HeapSize=0x200
+ProjectManager.KeepUserCode=true
+ProjectManager.LastFirmware=true
+ProjectManager.LibraryCopy=1
+ProjectManager.MainLocation=Core/Src
+ProjectManager.NoMain=false
+ProjectManager.PreviousToolchain=STM32CubeIDE
+ProjectManager.ProjectBuild=false
+ProjectManager.ProjectFileName=261116_PROJECT_SmartCar_Team.ioc
+ProjectManager.ProjectName=261116_PROJECT_SmartCar_Team
+ProjectManager.ProjectStructure=
+ProjectManager.RegisterCallBack=
+ProjectManager.StackSize=0x400
+ProjectManager.TargetToolchain=STM32CubeIDE
+ProjectManager.ToolChainLocation=
+ProjectManager.UAScriptAfterPath=
+ProjectManager.UAScriptBeforePath=
+ProjectManager.UnderRoot=true
+ProjectManager.functionlistsort=1-SystemClock_Config-RCC-false-HAL-false,2-MX_GPIO_Init-GPIO-false-HAL-true,3-MX_TIM3_Init-TIM3-false-HAL-true,4-MX_USART2_UART_Init-USART2-false-HAL-true,5-MX_I2C1_Init-I2C1-false-HAL-true,6-MX_TIM2_Init-TIM2-false-HAL-true,7-MX_USART6_UART_Init-USART6-false-HAL-true
+RCC.48MHZClocksFreq_Value=50000000
+RCC.AHBFreq_Value=100000000
+RCC.APB1CLKDivider=RCC_HCLK_DIV2
+RCC.APB1Freq_Value=50000000
+RCC.APB1TimFreq_Value=100000000
+RCC.APB2Freq_Value=100000000
+RCC.APB2TimFreq_Value=100000000
+RCC.CortexFreq_Value=100000000
+RCC.EthernetFreq_Value=100000000
+RCC.FCLKCortexFreq_Value=100000000
+RCC.FamilyName=M
+RCC.HCLKFreq_Value=100000000
+RCC.HSE_VALUE=8000000
+RCC.HSI_VALUE=16000000
+RCC.I2SClocksFreq_Value=48000000
+RCC.IPParameters=48MHZClocksFreq_Value,AHBFreq_Value,APB1CLKDivider,APB1Freq_Value,APB1TimFreq_Value,APB2Freq_Value,APB2TimFreq_Value,CortexFreq_Value,EthernetFreq_Value,FCLKCortexFreq_Value,FamilyName,HCLKFreq_Value,HSE_VALUE,HSI_VALUE,I2SClocksFreq_Value,LSE_VALUE,LSI_VALUE,MCO2PinFreq_Value,PLLCLKFreq_Value,PLLM,PLLN,PLLQCLKFreq_Value,PLLSourceVirtual,RTCFreq_Value,RTCHSEDivFreq_Value,SYSCLKFreq_VALUE,SYSCLKSource,VCOI2SOutputFreq_Value,VCOInputFreq_Value,VCOInputMFreq_Value,VCOOutputFreq_Value,VcooutputI2S
+RCC.LSE_VALUE=32768
+RCC.LSI_VALUE=32000
+RCC.MCO2PinFreq_Value=100000000
+RCC.PLLCLKFreq_Value=100000000
+RCC.PLLM=4
+RCC.PLLN=100
+RCC.PLLQCLKFreq_Value=50000000
+RCC.PLLSourceVirtual=RCC_PLLSOURCE_HSE
+RCC.RTCFreq_Value=32000
+RCC.RTCHSEDivFreq_Value=4000000
+RCC.SYSCLKFreq_VALUE=100000000
+RCC.SYSCLKSource=RCC_SYSCLKSOURCE_PLLCLK
+RCC.VCOI2SOutputFreq_Value=96000000
+RCC.VCOInputFreq_Value=2000000
+RCC.VCOInputMFreq_Value=500000
+RCC.VCOOutputFreq_Value=200000000
+RCC.VcooutputI2S=48000000
+SH.GPXTI13.0=GPIO_EXTI13
+SH.GPXTI13.ConfNb=1
+SH.GPXTI14.0=GPIO_EXTI14
+SH.GPXTI14.ConfNb=1
+SH.GPXTI15.0=GPIO_EXTI15
+SH.GPXTI15.ConfNb=1
+SH.S_TIM3_CH1.0=TIM3_CH1,PWM Generation1 CH1
+SH.S_TIM3_CH1.ConfNb=1
+SH.S_TIM3_CH3.0=TIM3_CH3,PWM Generation3 CH3
+SH.S_TIM3_CH3.ConfNb=1
+TIM2.IPParameters=Prescaler
+TIM2.Prescaler=99
+TIM3.AutoReloadPreload=TIM_AUTORELOAD_PRELOAD_ENABLE
+TIM3.Channel-PWM\ Generation1\ CH1=TIM_CHANNEL_1
+TIM3.Channel-PWM\ Generation3\ CH3=TIM_CHANNEL_3
+TIM3.IPParameters=Channel-PWM Generation1 CH1,Channel-PWM Generation3 CH3,Prescaler,Period,AutoReloadPreload
+TIM3.Period=999
+TIM3.Prescaler=99
+USART2.IPParameters=VirtualMode
+USART2.VirtualMode=VM_ASYNC
+USART6.BaudRate=9600
+USART6.IPParameters=VirtualMode,BaudRate
+USART6.VirtualMode=VM_ASYNC
+VP_FREERTOS_VS_CMSIS_V1.Mode=CMSIS_V1
+VP_FREERTOS_VS_CMSIS_V1.Signal=FREERTOS_VS_CMSIS_V1
+VP_SYS_VS_tim10.Mode=TIM10
+VP_SYS_VS_tim10.Signal=SYS_VS_tim10
+VP_TIM2_VS_ClockSourceINT.Mode=Internal
+VP_TIM2_VS_ClockSourceINT.Signal=TIM2_VS_ClockSourceINT
+VP_TIM3_VS_ClockSourceINT.Mode=Internal
+VP_TIM3_VS_ClockSourceINT.Signal=TIM3_VS_ClockSourceINT
+board=custom
+rtos.0.ip=FREERTOS
+</code></pre></article></div></div></section>
+</main>
+<footer id="contact"><div class="wrap"><div class="mail"><span>jdh3575@naver.com</span><a class="btn solid" href="mailto:jdh3575@naver.com">메일 보내기</a></div><p class="small">© 2026 정도헌</p></div></footer>
+</body>
+</html>

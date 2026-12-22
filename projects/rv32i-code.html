@@ -1,0 +1,2368 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>코드: 멀티사이클 RV32I CPU와 APB 버스 SoC · 정도헌 포트폴리오</title>
+<meta name="description" content="멀티사이클 RV32I CPU와 APB 버스 SoC 프로젝트 소스 코드">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#17152f;--bg2:#1f1c3d;--panel:#26234a;--line:#3a3670;
+  --ink:#f3f1ff;--mute:#b9b4e0;--pad:#d4b25a;
+  --rtl:#7b68e0;--uvm:#2fae9f;--fw:#d9893a;--ai:#b5508f;--pd:#c9a13b;--misc:#3b3866;
+  --sans:'Space Grotesk','IBM Plex Sans KR',system-ui,sans-serif;
+  --kr:'IBM Plex Sans KR',system-ui,sans-serif;
+  --mono:'IBM Plex Mono',ui-monospace,monospace;
+}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px;scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 var(--kr);overflow-x:clip;word-break:keep-all}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--pad);outline-offset:3px;border-radius:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 clamp(16px,4vw,40px)}
+h1,h2,h3{font-family:var(--sans);line-height:1.12;margin:0;letter-spacing:-0.01em}
+h2{font-size:clamp(28px,3.6vw,40px);font-weight:700}
+p{margin:0}
+
+header{position:relative;z-index:5;background:rgba(23,21,47,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+@media (min-width:900px){header{position:sticky;top:0}}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:64px}
+.bar strong{font-family:var(--sans);font-size:18px;font-weight:700;display:flex;align-items:center;gap:10px}
+.bar strong i{width:14px;height:14px;background:var(--pad);border-radius:2px}
+nav{display:flex;gap:2px;overflow-x:auto}
+nav a{flex:none;text-decoration:none;font-size:15px;padding:10px 12px;border-radius:6px;color:var(--mute)}
+nav a:hover{color:var(--ink);background:var(--panel)}
+@media (max-width:600px){nav a{font-size:14px;padding:8px 7px}.bar strong{font-size:16px}}
+
+/* hero */
+.hero{padding:clamp(36px,6vw,80px) 0 clamp(48px,6vw,80px);background:radial-gradient(ellipse at 75% 40%,#2a2660 0%,var(--bg) 60%)}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:clamp(32px,5vw,64px);align-items:center}
+@media (max-width:900px){.hero .wrap{grid-template-columns:minmax(0,1fr)}}
+.lead{display:grid;gap:18px}
+.lead .who{color:var(--mute);font-size:17px}
+.lead h1{font-size:clamp(34px,4.6vw,52px);font-weight:700;line-height:1.1}
+.lead .sub{color:var(--mute);font-size:17px;max-width:56ch}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px}
+.btn{display:inline-flex;align-items:center;min-height:46px;padding:0 20px;border-radius:8px;font-weight:600;font-size:15px;text-decoration:none;border:1.5px solid var(--line);background:none;color:inherit;font-family:inherit;cursor:pointer}
+.btn.solid{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn:hover{border-color:var(--mute)}
+.btn.solid:hover{background:#dcd8ff}
+.legend{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:14px;color:var(--mute);margin-top:4px}
+.legend span{display:inline-flex;align-items:center;gap:7px}
+.legend i{width:12px;height:12px;border-radius:2px;background:var(--c)}
+
+/* die */
+.chip{display:grid;gap:12px}
+.die{position:relative;aspect-ratio:6/5;background:#0e0c22;border-radius:6px;padding:22px;box-shadow:0 30px 80px rgba(0,0,0,.45)}
+.die::before{content:"";position:absolute;inset:7px;border:7px dashed var(--pad);border-radius:3px;opacity:.85;pointer-events:none}
+.core{position:relative;height:100%;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:repeat(5,minmax(0,1fr));gap:5px;background:#0e0c22}
+.blk{position:relative;border:0;padding:10px;text-align:left;font:inherit;color:#fff;cursor:pointer;border-radius:2px;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;gap:4px;
+  background:var(--c);background-image:repeating-linear-gradient(90deg,rgba(255,255,255,.07) 0 2px,transparent 2px 9px),repeating-linear-gradient(0deg,rgba(0,0,0,.12) 0 1px,transparent 1px 14px);transition:filter .15s}
+.blk:hover,.blk:focus-visible,.blk.on{filter:brightness(1.18) saturate(1.1)}
+.blk.dim{filter:brightness(.55) saturate(.6)}
+.blk b{font-family:var(--sans);font-weight:700;font-size:clamp(12px,1.25vw,16px);line-height:1.15;text-shadow:0 1px 2px rgba(0,0,0,.4)}
+.blk small{font-family:var(--mono);font-size:11px;opacity:.85}
+.blk.misc{cursor:default;background-color:var(--misc)}
+.blk.misc b{font-weight:500;color:var(--mute)}
+@media (max-width:520px){.die{padding:16px}.die::before{inset:5px;border-width:5px}.blk{padding:6px}.blk small{display:none}}
+.readout{min-height:52px;display:grid;grid-template-columns:auto 1fr;gap:2px 12px;align-items:start;font-size:15px;color:var(--mute)}
+.readout b{font-family:var(--sans);color:var(--ink);font-weight:600}
+
+section{padding:clamp(56px,8vw,96px) 0}
+.head{display:grid;gap:10px;margin-bottom:clamp(28px,4vw,44px);max-width:720px}
+.head p{color:var(--mute);font-size:17px}
+
+/* skills */
+#skills{background:var(--bg2)}
+.lanes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.lane{background:var(--panel);border-radius:10px;padding:26px;display:grid;gap:14px;align-content:start;border-top:6px solid var(--c)}
+.lane .tag{font-family:var(--sans);font-weight:600;font-size:20px}
+.big{font-family:var(--sans);font-size:clamp(32px,3.8vw,44px);font-weight:700;line-height:1;color:var(--c);filter:brightness(1.25)}
+.lane p{color:var(--mute);font-size:15px}
+.lane ul{margin:0;padding:0 0 0 18px;display:grid;gap:6px;font-size:15px}
+.tools{display:flex;flex-wrap:wrap;gap:6px}
+.tools span{font-size:13px;padding:3px 9px;border-radius:5px;background:var(--bg)}
+.extra{margin-top:16px;padding:18px 22px;background:var(--panel);border-radius:10px;display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;font-size:15px;color:var(--mute)}
+.extra b{font-family:var(--sans);color:var(--ink);display:flex;align-items:center;gap:8px}
+.extra b i{width:12px;height:12px;border-radius:2px;background:var(--ai)}
+@media (max-width:820px){.lanes{grid-template-columns:minmax(0,1fr)}}
+
+/* projects */
+.plist{display:grid;gap:18px}
+.proj{background:var(--panel);border-radius:12px;display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);overflow:hidden}
+.side{background:#100e26;padding:20px;display:grid;gap:14px;align-content:start}
+.mini{aspect-ratio:6/5;padding:8px;background:#0e0c22;border:3px dashed rgba(212,178,90,.6);border-radius:3px;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:repeat(5,minmax(0,1fr));gap:3px}
+.mini i{background:#2b2850;border-radius:1px}
+.mini i.on{background:var(--c);background-image:repeating-linear-gradient(90deg,rgba(255,255,255,.12) 0 2px,transparent 2px 7px)}
+.shot.fit{object-fit:contain;background:#fff;padding:6px}
+.shot{width:100%;object-fit:cover;aspect-ratio:4/3;background:#1b1940;border:1px dashed var(--line);border-radius:6px;display:grid;place-items:center;color:var(--mute);font-size:13px;text-align:center}
+.pbody{padding:24px 26px;display:grid;gap:12px;align-content:start}
+.bits{display:flex;gap:6px;flex-wrap:wrap}
+.bits span{display:inline-flex;align-items:center;gap:6px;font-size:13px;padding:2px 9px 2px 7px;border-radius:5px;background:var(--bg)}
+.bits span i{width:9px;height:9px;border-radius:2px;background:var(--c)}
+.proj h3{font-size:clamp(20px,2.2vw,24px)}
+.meta{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;color:var(--mute)}
+.result{font-size:15px;padding:12px 14px;background:var(--bg);border-radius:6px;color:#e6e3ff}
+a.more{justify-self:start;display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:8px;border:1.5px solid var(--pad);color:var(--pad);font-weight:600;font-size:15px;text-decoration:none}
+a.more:hover{background:rgba(212,178,90,.12)}
+details{border-top:1px solid var(--line);padding-top:10px}
+summary{cursor:pointer;font-weight:600;font-size:15px;min-height:44px;display:flex;align-items:center;gap:8px;list-style:none;color:var(--pad)}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"+";font-family:var(--mono);width:20px;height:20px;display:grid;place-items:center;border:1.5px solid currentColor;border-radius:4px;font-size:14px;line-height:1}
+details[open] summary::before{content:"−"}
+.dgrid{display:grid;gap:14px;padding:6px 0 4px;font-size:15px}
+.dgrid dl{display:grid;grid-template-columns:5.5em 1fr;gap:6px 12px;margin:0}
+.dgrid dt{color:var(--mute)}
+.dgrid dd{margin:0}
+.dgrid ol{margin:0;padding-left:20px;display:grid;gap:10px}
+.dgrid ol li b{display:block;font-weight:600}
+.dgrid ol li ul{margin:4px 0 0;padding-left:16px;color:var(--mute)}
+@media (max-width:820px){.proj{grid-template-columns:minmax(0,1fr)}.side{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);align-items:start}}
+
+/* about */
+#about{background:var(--bg2)}
+.about{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(20px,3vw,36px)}
+.about article{display:grid;gap:10px;align-content:start}
+.about h3{font-size:19px;line-height:1.35}
+.about p{color:var(--mute);font-size:15.5px}
+@media (max-width:820px){.about{grid-template-columns:minmax(0,1fr)}}
+
+.edu{display:grid}
+.edu div{display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr);gap:8px 24px;padding:20px 0;border-bottom:1px solid var(--line)}
+.edu div:first-child{border-top:1px solid var(--line)}
+.edu time{font-family:var(--sans);color:var(--mute)}
+.edu b{font-weight:600;font-size:17px;display:block}
+.edu span{color:var(--mute);font-size:15px}
+@media (max-width:600px){.edu div{grid-template-columns:minmax(0,1fr)}}
+
+footer{background:#0e0c22;padding:clamp(48px,7vw,80px) 0 32px;border-top:7px dashed var(--pad)}
+footer .wrap{display:grid;gap:24px}
+.mail{display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-size:clamp(18px,2.4vw,24px);font-family:var(--sans);font-weight:600}
+.small{font-size:13px;color:var(--mute);margin-top:24px}
+
+.dhero{padding:clamp(28px,5vw,56px) 0 clamp(24px,4vw,40px)}
+.dhero .wrap{display:grid;gap:14px}
+.back{color:var(--mute);text-decoration:none;font-size:15px;min-height:44px;display:inline-flex;align-items:center}
+.back:hover{color:var(--ink)}
+.dhero h1{font-size:clamp(28px,4vw,44px);line-height:1.15;max-width:24ch}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:8px}
+.facts div{background:var(--panel);border-radius:10px;padding:14px 16px}
+.facts dt{color:var(--mute);font-size:13px}.facts dd{margin:2px 0 0;font-size:15px}
+@media(max-width:700px){.facts{grid-template-columns:minmax(0,1fr)}}
+.gal{position:relative}
+.track{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:10px}
+.track figure{flex:0 0 min(86%,760px);scroll-snap-align:start;margin:0;background:var(--panel);border-radius:12px;overflow:hidden}
+.track img{width:100%;aspect-ratio:16/10;object-fit:contain;background:#fff;display:block}
+.track figcaption{padding:10px 14px;font-size:14px;color:var(--mute)}
+.track figcaption b{color:var(--pad);margin-right:6px}
+.gnav{display:flex;gap:8px;margin-top:10px}
+.gnav button{min-width:44px;min-height:44px;border-radius:8px;border:1.5px solid var(--line);background:none;color:var(--ink);font-size:18px;cursor:pointer}
+.gnav button:hover{border-color:var(--mute)}
+.block{display:grid;gap:12px}.block>*{max-width:820px}
+.block h2{font-size:clamp(22px,2.6vw,28px)}
+.steps{margin:0;padding-left:22px;display:grid;gap:14px}
+.steps>li b{display:block;font-size:17px}
+.steps ul{margin:6px 0 0;padding-left:18px;color:var(--mute)}
+.hero1{width:100%;max-height:520px;object-fit:contain;background:#fff;border-radius:12px}
+.res{display:flex;flex-wrap:wrap;gap:10px}.res .btn small{font-weight:400;color:inherit;opacity:.75;margin-left:8px}
+.cwrap{display:grid;grid-template-columns:minmax(0,280px) minmax(0,1fr);gap:24px;align-items:start}
+@media (max-width:900px){.cwrap{grid-template-columns:minmax(0,1fr)}}
+.ftree{background:var(--panel);border-radius:10px;padding:14px;display:grid;gap:2px;font-family:var(--mono);font-size:13px}
+@media (min-width:900px){.ftree{position:sticky;top:84px;max-height:calc(100vh - 110px);overflow:auto}}
+.ftree a{text-decoration:none;color:var(--mute);padding:5px 8px;border-radius:5px;overflow-wrap:anywhere}
+.ftree a:hover{background:var(--bg);color:var(--ink)}
+.ftree .dir{color:var(--pad);padding:10px 8px 2px;font-weight:500}
+.files{display:grid;gap:22px}
+.file{background:#100e26;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.file h3{font-family:var(--mono);font-weight:500;font-size:14px;padding:12px 16px;background:var(--panel);overflow-wrap:anywhere;display:flex;justify-content:space-between;gap:12px}
+.file h3 span{color:var(--mute);flex:none}
+.file pre{margin:0;padding:14px 16px;overflow:auto;max-height:640px;font:13px/1.55 var(--mono);color:#e6e3ff;tab-size:4}
+.dl{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}
+</style>
+</head>
+<body>
+<header><div class="wrap bar"><strong><i></i>정도헌</strong><nav aria-label="페이지 메뉴"><a href="../index.html#projects">프로젝트 목록</a><a href="../index.html#contact">연락처</a></nav></div></header>
+<main>
+<div class="dhero"><div class="wrap">
+<a class="back" href="rv32i.html">← 프로젝트 설명으로 돌아가기</a>
+<h1>멀티사이클 RV32I CPU와 APB 버스 SoC: 소스 코드</h1>
+<p style="color:var(--mute);font-size:17px;max-width:62ch">직접 작성한 소스 13개를 아래에서 바로 볼 수 있습니다. 프로젝트 전체 파일 13개는 zip으로 내려받을 수 있습니다.</p>
+
+<div class="dl"><a class="btn solid" href="../code/rv32i.zip" download>전체 코드 내려받기 (zip, 15KB)</a></div>
+</div></div>
+<section style="padding-top:0"><div class="wrap cwrap"><div class="ftree" role="navigation" aria-label="파일 목록"><div class="dir">constrs_1/imports/basys3-masterfile/</div><a href="#f0">Basys-3-Master.xdc</a><div class="dir">sim_1/imports/testbench/</div><a href="#f1">tb_rv32i_gpio_io_uvm.sv</a><div class="dir">sources_1/imports/rtl/</div><a href="#f2">apb_gpio.sv</a><a href="#f3">apb_ram.sv</a><a href="#f4">apb_requester.sv</a><a href="#f5">control_unit.sv</a><a href="#f6">data_memoery.sv</a><a href="#f7">datapath.sv</a><a href="#f8">define.svh</a><a href="#f9">instruction_rom.sv</a><a href="#f10">rom_code_apb_ram.mem</a><a href="#f11">rv32i_cpu.sv</a><div class="dir">sources_1/imports/rtl/pkg/</div><a href="#f12">rv32i_pkg.sv</a></div><div class="files"><article class="file" id="f0"><h3>rv32i_apb_uvm/constrs_1/imports/basys3-masterfile/Basys-3-Master.xdc<span>159줄</span></h3><pre><code>## This file is a general .xdc for the Basys3 rev B board
+## To use it in a project:
+## - uncomment the lines corresponding to used pins
+## - rename the used ports (in each line, after get_ports) according to the top level signal names in the project
+
+## Clock signal
+set_property -dict { PACKAGE_PIN W5   IOSTANDARD LVCMOS33 } [get_ports clk]
+create_clock -add -name sys_clk_pin -period 10.00 -waveform {0 5} [get_ports clk]
+
+
+## Switches
+set_property -dict { PACKAGE_PIN V17   IOSTANDARD LVCMOS33 } [get_ports {sw[0]}]
+set_property -dict { PACKAGE_PIN V16   IOSTANDARD LVCMOS33 } [get_ports {sw[1]}]
+set_property -dict { PACKAGE_PIN W16   IOSTANDARD LVCMOS33 } [get_ports {sw[2]}]
+set_property -dict { PACKAGE_PIN W17   IOSTANDARD LVCMOS33 } [get_ports {sw[3]}]
+set_property -dict { PACKAGE_PIN W15   IOSTANDARD LVCMOS33 } [get_ports {sw[4]}]
+set_property -dict { PACKAGE_PIN V15   IOSTANDARD LVCMOS33 } [get_ports {sw[5]}]
+set_property -dict { PACKAGE_PIN W14   IOSTANDARD LVCMOS33 } [get_ports {sw[6]}]
+set_property -dict { PACKAGE_PIN W13   IOSTANDARD LVCMOS33 } [get_ports {sw[7]}]
+set_property -dict { PACKAGE_PIN V2    IOSTANDARD LVCMOS33 } [get_ports {sw[8]}]
+set_property -dict { PACKAGE_PIN T3    IOSTANDARD LVCMOS33 } [get_ports {sw[9]}]
+set_property -dict { PACKAGE_PIN T2    IOSTANDARD LVCMOS33 } [get_ports {sw[10]}]
+set_property -dict { PACKAGE_PIN R3    IOSTANDARD LVCMOS33 } [get_ports {sw[11]}]
+#set_property -dict { PACKAGE_PIN W2    IOSTANDARD LVCMOS33 } [get_ports {sw[12]}]
+#set_property -dict { PACKAGE_PIN U1    IOSTANDARD LVCMOS33 } [get_ports {sw[13]}]
+#set_property -dict { PACKAGE_PIN T1    IOSTANDARD LVCMOS33 } [get_ports {sw[14]}]
+#set_property -dict { PACKAGE_PIN R2    IOSTANDARD LVCMOS33 } [get_ports {sw[15]}]
+
+
+## LEDs
+set_property -dict { PACKAGE_PIN U16   IOSTANDARD LVCMOS33 } [get_ports {led[0]}]
+set_property -dict { PACKAGE_PIN E19   IOSTANDARD LVCMOS33 } [get_ports {led[1]}]
+set_property -dict { PACKAGE_PIN U19   IOSTANDARD LVCMOS33 } [get_ports {led[2]}]
+set_property -dict { PACKAGE_PIN V19   IOSTANDARD LVCMOS33 } [get_ports {led[3]}]
+set_property -dict { PACKAGE_PIN W18   IOSTANDARD LVCMOS33 } [get_ports {led[4]}]
+set_property -dict { PACKAGE_PIN U15   IOSTANDARD LVCMOS33 } [get_ports {led[5]}]
+set_property -dict { PACKAGE_PIN U14   IOSTANDARD LVCMOS33 } [get_ports {led[6]}]
+set_property -dict { PACKAGE_PIN V14   IOSTANDARD LVCMOS33 } [get_ports {led[7]}]
+set_property -dict { PACKAGE_PIN V13   IOSTANDARD LVCMOS33 } [get_ports {led[8]}]
+set_property -dict { PACKAGE_PIN V3    IOSTANDARD LVCMOS33 } [get_ports {led[9]}]
+set_property -dict { PACKAGE_PIN W3    IOSTANDARD LVCMOS33 } [get_ports {led[10]}]
+set_property -dict { PACKAGE_PIN U3    IOSTANDARD LVCMOS33 } [get_ports {led[11]}]
+#set_property -dict { PACKAGE_PIN P3    IOSTANDARD LVCMOS33 } [get_ports {led[12]}]
+#set_property -dict { PACKAGE_PIN N3    IOSTANDARD LVCMOS33 } [get_ports {led[13]}]
+#set_property -dict { PACKAGE_PIN P1    IOSTANDARD LVCMOS33 } [get_ports {led[14]}]
+#set_property -dict { PACKAGE_PIN L1    IOSTANDARD LVCMOS33 } [get_ports {led[15]}]
+
+
+##7 Segment Display
+# set_property -dict { PACKAGE_PIN W7   IOSTANDARD LVCMOS33 } [get_ports {FND_data[0]}]
+# set_property -dict { PACKAGE_PIN W6   IOSTANDARD LVCMOS33 } [get_ports {FND_data[1]}]
+# set_property -dict { PACKAGE_PIN U8   IOSTANDARD LVCMOS33 } [get_ports {FND_data[2]}]
+# set_property -dict { PACKAGE_PIN V8   IOSTANDARD LVCMOS33 } [get_ports {FND_data[3]}]
+# set_property -dict { PACKAGE_PIN U5   IOSTANDARD LVCMOS33 } [get_ports {FND_data[4]}]
+# set_property -dict { PACKAGE_PIN V5   IOSTANDARD LVCMOS33 } [get_ports {FND_data[5]}]
+# set_property -dict { PACKAGE_PIN U7   IOSTANDARD LVCMOS33 } [get_ports {FND_data[6]}]
+# set_property -dict { PACKAGE_PIN V7   IOSTANDARD LVCMOS33 } [get_ports {FND_data[7]}]
+
+# set_property -dict { PACKAGE_PIN U2   IOSTANDARD LVCMOS33 } [get_ports {FND_com[0]}]
+# set_property -dict { PACKAGE_PIN U4   IOSTANDARD LVCMOS33 } [get_ports {FND_com[1]}]
+# set_property -dict { PACKAGE_PIN V4   IOSTANDARD LVCMOS33 } [get_ports {FND_com[2]}]
+# set_property -dict { PACKAGE_PIN W4   IOSTANDARD LVCMOS33 } [get_ports {FND_com[3]}]
+
+
+##Buttons
+set_property -dict { PACKAGE_PIN U18   IOSTANDARD LVCMOS33 } [get_ports rst]
+#set_property -dict { PACKAGE_PIN T18   IOSTANDARD LVCMOS33 } [get_ports btnU]
+#set_property -dict { PACKAGE_PIN W19   IOSTANDARD LVCMOS33 } [get_ports btnL]
+# set_property -dict { PACKAGE_PIN T17   IOSTANDARD LVCMOS33 } [get_ports btnR]
+#set_property -dict { PACKAGE_PIN U17   IOSTANDARD LVCMOS33 } [get_ports btnD]
+
+
+##Pmod Header JA
+#set_property -dict { PACKAGE_PIN J1   IOSTANDARD LVCMOS33 } [get_ports {JA[0]}];#Sch name = JA1
+#set_property -dict { PACKAGE_PIN L2   IOSTANDARD LVCMOS33 } [get_ports {JA[1]}];#Sch name = JA2
+#set_property -dict { PACKAGE_PIN J2   IOSTANDARD LVCMOS33 } [get_ports {JA[2]}];#Sch name = JA3
+#set_property -dict { PACKAGE_PIN G2   IOSTANDARD LVCMOS33 } [get_ports {JA[3]}];#Sch name = JA4
+#set_property -dict { PACKAGE_PIN H1   IOSTANDARD LVCMOS33 } [get_ports {JA[4]}];#Sch name = JA7
+#set_property -dict { PACKAGE_PIN K2   IOSTANDARD LVCMOS33 } [get_ports {JA[5]}];#Sch name = JA8
+#set_property -dict { PACKAGE_PIN H2   IOSTANDARD LVCMOS33 } [get_ports {JA[6]}];#Sch name = JA9
+#set_property -dict { PACKAGE_PIN G3   IOSTANDARD LVCMOS33 } [get_ports {JA[7]}];#Sch name = JA10
+
+##Pmod Header JB
+# set_property -dict { PACKAGE_PIN A14   IOSTANDARD LVCMOS33 } [get_ports {JB[0]}];#Sch name = JB1
+#set_property -dict { PACKAGE_PIN A16   IOSTANDARD LVCMOS33 } [get_ports {JB[1]}];#Sch name = JB2
+#set_property -dict { PACKAGE_PIN B15   IOSTANDARD LVCMOS33 } [get_ports {JB[2]}];#Sch name = JB3
+#set_property -dict { PACKAGE_PIN B16   IOSTANDARD LVCMOS33 } [get_ports {JB[3]}];#Sch name = JB4
+#set_property -dict { PACKAGE_PIN A15   IOSTANDARD LVCMOS33 } [get_ports {JB[4]}];#Sch name = JB7
+#set_property -dict { PACKAGE_PIN A17   IOSTANDARD LVCMOS33 } [get_ports {JB[5]}];#Sch name = JB8
+#set_property -dict { PACKAGE_PIN C15   IOSTANDARD LVCMOS33 } [get_ports {JB[6]}];#Sch name = JB9
+#set_property -dict { PACKAGE_PIN C16   IOSTANDARD LVCMOS33 } [get_ports {JB[7]}];#Sch name = JB10
+
+##Pmod Header JC
+#set_property -dict { PACKAGE_PIN K17   IOSTANDARD LVCMOS33 } [get_ports {JC[0]}];#Sch name = JC1
+#set_property -dict { PACKAGE_PIN M18   IOSTANDARD LVCMOS33 } [get_ports {JC[1]}];#Sch name = JC2
+#set_property -dict { PACKAGE_PIN N17   IOSTANDARD LVCMOS33 } [get_ports {JC[2]}];#Sch name = JC3
+#set_property -dict { PACKAGE_PIN P18   IOSTANDARD LVCMOS33 } [get_ports {JC[3]}];#Sch name = JC4
+#set_property -dict { PACKAGE_PIN L17   IOSTANDARD LVCMOS33 } [get_ports {JC[4]}];#Sch name = JC7
+#set_property -dict { PACKAGE_PIN M19   IOSTANDARD LVCMOS33 } [get_ports {JC[5]}];#Sch name = JC8
+#set_property -dict { PACKAGE_PIN P17   IOSTANDARD LVCMOS33 } [get_ports {JC[6]}];#Sch name = JC9
+#set_property -dict { PACKAGE_PIN R18   IOSTANDARD LVCMOS33 } [get_ports {JC[7]}];#Sch name = JC10
+
+##Pmod Header JXADC
+#set_property -dict { PACKAGE_PIN J3   IOSTANDARD LVCMOS33 } [get_ports {JXADC[0]}];#Sch name = XA1_P
+#set_property -dict { PACKAGE_PIN L3   IOSTANDARD LVCMOS33 } [get_ports {JXADC[1]}];#Sch name = XA2_P
+#set_property -dict { PACKAGE_PIN M2   IOSTANDARD LVCMOS33 } [get_ports {JXADC[2]}];#Sch name = XA3_P
+#set_property -dict { PACKAGE_PIN N2   IOSTANDARD LVCMOS33 } [get_ports {JXADC[3]}];#Sch name = XA4_P
+#set_property -dict { PACKAGE_PIN K3   IOSTANDARD LVCMOS33 } [get_ports {JXADC[4]}];#Sch name = XA1_N
+#set_property -dict { PACKAGE_PIN M3   IOSTANDARD LVCMOS33 } [get_ports {JXADC[5]}];#Sch name = XA2_N
+#set_property -dict { PACKAGE_PIN M1   IOSTANDARD LVCMOS33 } [get_ports {JXADC[6]}];#Sch name = XA3_N
+#set_property -dict { PACKAGE_PIN N1   IOSTANDARD LVCMOS33 } [get_ports {JXADC[7]}];#Sch name = XA4_N
+
+
+##VGA Connector
+#set_property -dict { PACKAGE_PIN G19   IOSTANDARD LVCMOS33 } [get_ports {vgaRed[0]}]
+#set_property -dict { PACKAGE_PIN H19   IOSTANDARD LVCMOS33 } [get_ports {vgaRed[1]}]
+#set_property -dict { PACKAGE_PIN J19   IOSTANDARD LVCMOS33 } [get_ports {vgaRed[2]}]
+#set_property -dict { PACKAGE_PIN N19   IOSTANDARD LVCMOS33 } [get_ports {vgaRed[3]}]
+#set_property -dict { PACKAGE_PIN N18   IOSTANDARD LVCMOS33 } [get_ports {vgaBlue[0]}]
+#set_property -dict { PACKAGE_PIN L18   IOSTANDARD LVCMOS33 } [get_ports {vgaBlue[1]}]
+#set_property -dict { PACKAGE_PIN K18   IOSTANDARD LVCMOS33 } [get_ports {vgaBlue[2]}]
+#set_property -dict { PACKAGE_PIN J18   IOSTANDARD LVCMOS33 } [get_ports {vgaBlue[3]}]
+#set_property -dict { PACKAGE_PIN J17   IOSTANDARD LVCMOS33 } [get_ports {vgaGreen[0]}]
+#set_property -dict { PACKAGE_PIN H17   IOSTANDARD LVCMOS33 } [get_ports {vgaGreen[1]}]
+#set_property -dict { PACKAGE_PIN G17   IOSTANDARD LVCMOS33 } [get_ports {vgaGreen[2]}]
+#set_property -dict { PACKAGE_PIN D17   IOSTANDARD LVCMOS33 } [get_ports {vgaGreen[3]}]
+#set_property -dict { PACKAGE_PIN P19   IOSTANDARD LVCMOS33 } [get_ports Hsync]
+#set_property -dict { PACKAGE_PIN R19   IOSTANDARD LVCMOS33 } [get_ports Vsync]
+
+
+##USB-RS232 Interface
+#set_property -dict { PACKAGE_PIN B18   IOSTANDARD LVCMOS33 } [get_ports RsRx]
+#set_property -dict { PACKAGE_PIN A18   IOSTANDARD LVCMOS33 } [get_ports tx]
+
+
+##USB HID (PS/2)
+#set_property -dict { PACKAGE_PIN C17   IOSTANDARD LVCMOS33   PULLUP true } [get_ports PS2Clk]
+#set_property -dict { PACKAGE_PIN B17   IOSTANDARD LVCMOS33   PULLUP true } [get_ports PS2Data]
+
+
+##Quad SPI Flash
+##Note that CCLK_0 cannot be placed in 7 series devices. You can access it using the
+##STARTUPE2 primitive.
+#set_property -dict { PACKAGE_PIN D18   IOSTANDARD LVCMOS33 } [get_ports {QspiDB[0]}]
+#set_property -dict { PACKAGE_PIN D19   IOSTANDARD LVCMOS33 } [get_ports {QspiDB[1]}]
+#set_property -dict { PACKAGE_PIN G18   IOSTANDARD LVCMOS33 } [get_ports {QspiDB[2]}]
+#set_property -dict { PACKAGE_PIN F18   IOSTANDARD LVCMOS33 } [get_ports {QspiDB[3]}]
+#set_property -dict { PACKAGE_PIN K19   IOSTANDARD LVCMOS33 } [get_ports QspiCSn]
+
+
+## Configuration options, can be used for all designs
+set_property CONFIG_VOLTAGE 3.3 [current_design]
+set_property CFGBVS VCCO [current_design]
+
+## SPI configuration mode options for QSPI boot, can be used for all designs
+set_property BITSTREAM.GENERAL.COMPRESS TRUE [current_design]
+set_property BITSTREAM.CONFIG.CONFIGRATE 33 [current_design]
+set_property CONFIG_MODE SPIx4 [current_design]
+</code></pre></article><article class="file" id="f1"><h3>rv32i_apb_uvm/sim_1/imports/testbench/tb_rv32i_gpio_io_uvm.sv<span>691줄</span></h3><pre><code>`include &quot;uvm_macros.svh&quot;
+import uvm_pkg::*;
+
+interface gpio_cpu_if(
+	input logic clk
+);
+
+	logic rst_n;
+	logic transfer;
+	logic bus_we;
+	logic [2:0] itype;
+	logic [31:0] bus_addr;
+	logic [31:0] bus_wdata;
+	logic [31:0] bus_rdata;
+	logic ready;
+
+	clocking mon_cb @(posedge clk);
+		default input #1step;
+		input rst_n;
+		input transfer;
+		input bus_we;
+		input itype;
+		input bus_addr;
+		input bus_wdata;
+		input bus_rdata;
+		input ready;
+	endclocking
+
+endinterface
+
+interface gpio_apb_if(
+	input logic clk
+);
+
+	logic rst_n;
+	logic [2:0] itype;
+	logic PENABLE;
+	logic PWRITE;
+	logic [6:0] PSEL; // slaves vector, number of slaves = 7
+	logic [6:0] PREADY; // slaves vector, number of slaves = 7
+	logic [31:0] PRDATA [0:6]; // slaves vector, number of slaves = 7
+	logic [31:0] PADDR;
+	logic [31:0] PWDATA;
+
+	clocking mon_cb @(posedge clk);
+		default input #1step;
+		input rst_n;
+		input itype;
+		input PSEL;
+		input PENABLE;
+		input PADDR;
+		input PWDATA;
+		input PRDATA;
+		input PWRITE;
+		input PREADY;
+	endclocking
+
+	property p_one_slave_or_none;
+		@(posedge clk) disable iff (!rst_n)
+			$onehot0(PSEL);
+	endproperty
+
+	property p_setup_to_access;
+		@(posedge clk) disable iff (!rst_n)
+			(|PSEL) &amp;&amp; !PENABLE |=&gt; (|PSEL) &amp;&amp; PENABLE;
+	endproperty
+
+	property p_enable_requires_select;
+		@(posedge clk) disable iff (!rst_n)
+			PENABLE |-&gt; (|PSEL);
+	endproperty
+
+	property p_control_stable_during_wait;
+		@(posedge clk) disable iff (!rst_n)
+			(|PSEL) &amp;&amp; PENABLE &amp;&amp; !(|(PSEL &amp; PREADY)) |=&gt; $stable({PSEL, PADDR, PWDATA, PWRITE, itype});
+	endproperty
+
+	a_one_slave_or_none: assert property(p_one_slave_or_none);
+	a_setup_to_access: assert property(p_setup_to_access);
+	a_enable_requires_select: assert property(p_enable_requires_select);
+	a_control_stalbe_during_wait: assert property(p_control_stable_during_wait);
+
+endinterface
+
+interface gpio_pin_if(
+	input logic clk
+);
+	logic rst;
+	logic [11:0] sw;
+	logic [11:0] led;
+
+	clocking mon_cb @(posedge clk);
+		default input #1step;
+		input rst;
+		input sw;
+		input led;
+	endclocking
+
+endinterface
+
+class gpio_cpu_item extends uvm_sequence_item;
+	logic [31:0] addr;
+	logic [31:0] wdata;
+	logic [31:0] rdata;
+	logic [2:0] itype;
+	logic write;
+
+	`uvm_object_utils_begin(gpio_cpu_item)
+		`uvm_field_int(addr, UVM_DEFAULT)
+		`uvm_field_int(rdata, UVM_DEFAULT)
+		`uvm_field_int(wdata, UVM_DEFAULT)
+		`uvm_field_int(itype, UVM_DEFAULT)
+		`uvm_field_int(write, UVM_DEFAULT)
+	`uvm_object_utils_end
+
+	function new(string name = &quot;gpio_cpu_item&quot;);
+		super.new(name);
+	endfunction
+
+	virtual function string cvt2str();
+		return $sformatf(&quot;CPU write = %0b, itype = %03b, addr = %08h, wdata = %08h, rdata = %08h&quot;, write, itype, addr, wdata, rdata);
+	endfunction
+
+endclass
+
+class gpio_apb_item extends uvm_sequence_item;
+	logic [6:0] psel;
+	logic [2:0] itype;
+	logic [31:0] addr;
+	logic [31:0] wdata;
+	logic [31:0] rdata;
+	logic write;
+	int slave_id;
+
+	`uvm_object_utils_begin(gpio_apb_item)
+		`uvm_field_int(psel, UVM_DEFAULT)
+		`uvm_field_int(addr, UVM_DEFAULT)
+		`uvm_field_int(wdata, UVM_DEFAULT)
+		`uvm_field_int(rdata, UVM_DEFAULT)
+		`uvm_field_int(itype, UVM_DEFAULT)
+		`uvm_field_int(write, UVM_DEFAULT)
+		`uvm_field_int(slave_id, UVM_DEFAULT)
+	`uvm_object_utils_end
+
+	function new(string name = &quot;gpio_uvm_apb_item&quot;);
+		super.new(name);
+		slave_id = -1;
+	endfunction
+
+	virtual function string cvt2str();
+		return $sformatf(&quot;APB slave = %0d, psel = %07b, write = %0b, itype = %03b, addr = %08h, wdata = %08h, rdata = %08h&quot;, slave_id, psel, write, itype, addr, wdata, rdata);
+	endfunction
+
+endclass
+
+class gpio_cpu_monitor extends uvm_monitor;
+	`uvm_component_utils(gpio_cpu_monitor)
+
+	virtual gpio_cpu_if gc_if;
+	uvm_analysis_port #(gpio_cpu_item) analysis_port;
+
+	bit request_pending;
+	gpio_cpu_item gc_item;
+
+	function new(string name = &quot;gpio_cpu_monitor&quot;, uvm_component p = null);
+		super.new(name, p);
+	endfunction
+
+	virtual function void build_phase(uvm_phase phase);
+		super.build_phase(phase);
+		if(!uvm_config_db #(virtual gpio_cpu_if)::get(this, &quot;&quot;, &quot;gc_if&quot;, gc_if))
+			`uvm_fatal(&quot;CPU_MON&quot;, &quot;unable to access CPU interface&quot;)
+		analysis_port = new(&quot;analysis_port&quot;, this);
+		request_pending = 1&#x27;b0;
+	endfunction
+
+	virtual task run_phase(uvm_phase phase);
+		forever begin
+			@(gc_if.mon_cb);
+			if(!gc_if.mon_cb.rst_n) begin
+				request_pending = 1&#x27;b0;
+				gc_item= null;
+			end else begin
+				if(!request_pending &amp;&amp; gc_if.mon_cb.transfer) begin
+					gc_item = gpio_cpu_item::type_id::create(&quot;gc_item&quot;, this);
+					gc_item.addr = gc_if.mon_cb.bus_addr;
+					gc_item.wdata = gc_if.mon_cb.bus_wdata;
+					gc_item.write = gc_if.mon_cb.bus_we;
+					gc_item.itype = gc_if.mon_cb.itype;
+					request_pending = 1&#x27;b1;
+				end
+
+				if(request_pending &amp;&amp; gc_if.mon_cb.ready) begin
+					gc_item.rdata = gc_if.mon_cb.bus_rdata;
+					`uvm_info(&quot;CPU_MON&quot;, gc_item.cvt2str(), UVM_HIGH)
+					analysis_port.write(gc_item);
+					gc_item = null;
+					request_pending = 1&#x27;b0;
+				end
+			end
+		end
+	endtask
+
+endclass
+
+class gpio_apb_monitor extends uvm_monitor;
+	`uvm_component_utils(gpio_apb_monitor)
+
+	virtual gpio_apb_if ga_if;
+	uvm_analysis_port #(gpio_apb_item) analysis_port;
+
+	function new(string name = &quot;gpio_apb_monitor&quot;, uvm_component p = null);
+		super.new(name, p);
+	endfunction
+
+	virtual function void build_phase(uvm_phase phase);
+		super.build_phase(phase);
+		if(!uvm_config_db #(virtual gpio_apb_if)::get(this, &quot;&quot;, &quot;ga_if&quot;, ga_if))
+			`uvm_fatal(&quot;APB_MON&quot;, &quot;unable to access APB interface&quot;)
+		analysis_port = new(&quot;analysis_port&quot;, this);
+	endfunction
+
+	virtual function int selected_slave(logic [6:0] psel);
+		case(psel)
+			7&#x27;b0000001: return 0;
+			7&#x27;b0000010: return 1;
+			7&#x27;b0000100: return 2;
+			7&#x27;b0001000: return 3;
+			7&#x27;b0010000: return 4;
+			7&#x27;b0100000: return 5;
+			7&#x27;b1000000: return 6;
+			default: return -1;
+		endcase
+	endfunction
+
+	virtual task run_phase(uvm_phase phase);
+		gpio_apb_item ga_item;
+		int slave_id;
+
+		forever begin
+			@(ga_if.mon_cb);
+			if(ga_if.mon_cb.rst_n &amp;&amp; ga_if.mon_cb.PENABLE) begin
+				slave_id = selected_slave(ga_if.mon_cb.PSEL);
+
+				if(slave_id &lt; 0) begin
+					if(|ga_if.mon_cb.PSEL)
+						`uvm_error(&quot;APB_MON&quot;, $sformatf(&quot;invalid PSEL value %07b&quot;, ga_if.mon_cb.PSEL))
+				end else if(ga_if.mon_cb.PREADY[slave_id] === 1&#x27;b1) begin
+					ga_item = gpio_apb_item::type_id::create(&quot;observed_item&quot;, this);
+					ga_item.psel = ga_if.mon_cb.PSEL;
+					ga_item.slave_id = slave_id;
+					ga_item.addr = ga_if.mon_cb.PADDR;
+					ga_item.wdata = ga_if.mon_cb.PWDATA;
+					ga_item.write = ga_if.mon_cb.PWRITE;
+					ga_item.itype = ga_if.mon_cb.itype;
+					ga_item.rdata = ga_if.mon_cb.PRDATA[slave_id];
+					`uvm_info(&quot;APB_MON&quot;, ga_item.cvt2str(), UVM_HIGH)
+					analysis_port.write(ga_item);
+				end
+			end
+		end
+	endtask
+endclass
+
+class gpio_scoreboard extends uvm_scoreboard;
+	`uvm_component_utils(gpio_scoreboard)
+
+	uvm_tlm_analysis_fifo #(gpio_cpu_item) cpu_fifo;
+	uvm_tlm_analysis_fifo #(gpio_apb_item) apb_fifo;
+	virtual gpio_pin_if gp_if;
+
+	int unsigned pair_count;
+	int unsigned pass_count;
+	int unsigned fail_count;
+
+	typedef enum logic [2:0] {
+		WAIT_GPIO_CTR,
+		WAIT_INITIAL_IDR,
+		WAIT_INITIAL_ODR,
+		WAIT_LOOP_IDR,
+		WAIT_SHIFT_ODR,
+		WAIT_INVERT_ODR
+	} gpio_seq_state_e;
+
+	gpio_seq_state_e gpio_state;
+
+	logic [31:0] last_idr;
+	logic [31:0] shifted_data;
+
+	int unsigned gpio_transaction_count;
+	int unsigned gpio_loop_count;
+
+	bit gpio_quick_done;
+	bit gpio_full_done;
+
+	function new(string name = &quot;gpio_scoreboard&quot;, uvm_component p = null);
+		super.new(name, p);
+	endfunction
+
+	virtual function void build_phase(uvm_phase phase);
+		super.build_phase(phase);
+		cpu_fifo = new(&quot;cpu_fifo&quot;, this);
+		apb_fifo = new(&quot;apb_fifo&quot;, this);
+
+		if(!uvm_config_db #(virtual gpio_pin_if)::get(this, &quot;&quot;, &quot;gp_if&quot;, gp_if))
+			`uvm_fatal(&quot;GPIO_SCB&quot;, &quot;unable to access GPIO pin interface&quot;)
+
+		pair_count = 0;
+		pass_count = 0;
+		fail_count = 0;
+		gpio_state = WAIT_GPIO_CTR;
+		last_idr = 32&#x27;h0;
+		shifted_data = 32&#x27;h0;
+		gpio_transaction_count = 0;
+		gpio_loop_count = 0;
+		gpio_quick_done = 0;
+		gpio_full_done = 0;
+	endfunction
+
+	virtual task run_phase(uvm_phase phase);
+		gpio_cpu_item gc_item;
+		gpio_apb_item ga_item;
+
+		forever begin
+			cpu_fifo.get(gc_item);
+			apb_fifo.get(ga_item);
+			compare_pair(gc_item, ga_item);
+		end
+	endtask
+
+	virtual function bit check_gpio_transaction(
+		gpio_apb_item ga_item
+	);
+		bit result;
+		result = 1;
+		case (gpio_state)
+			WAIT_GPIO_CTR: begin
+				if((ga_item.write !== 1&#x27;b1) || (ga_item.addr !== 32&#x27;h0000_0200) || (ga_item.wdata !== 32&#x27;h0000_000f)) begin
+					result = 1&#x27;b0;
+					`uvm_error(&quot;GPIO_SCB&quot;, $sformatf(&quot;GPIO CTR mismatch: expected addr = 0x00000200, write = 1, wdata = 0x0000000f, actual = %s&quot;, ga_item.cvt2str()))
+				end else begin
+					gpio_state = WAIT_INITIAL_IDR;
+					`uvm_info(&quot;GPIO_SCB&quot;, &quot;GPIO CTR initialization matched&quot;, UVM_HIGH)
+				end
+			end
+			WAIT_INITIAL_IDR: begin
+				if((ga_item.write !== 1&#x27;b0) || (ga_item.addr !== 32&#x27;h0000_0208)) begin
+					result = 1&#x27;b0;
+					`uvm_error(&quot;GPIO_SCB&quot;, $sformatf(&quot;Initial GPIO IDR read mismatch: expected addr = 0x00000208, write = 0, actual = %s&quot;, ga_item.cvt2str()))
+				end else begin
+					last_idr = ga_item.rdata;
+					if($isunknown(ga_item.rdata)) begin
+						result = 1&#x27;b0;
+						`uvm_error(&quot;GPIO_SCB&quot;, $sformatf(&quot;Initial GPIO IDR contains X/Z: %08h&quot;, ga_item.rdata))
+					end
+					gpio_state = WAIT_INITIAL_ODR;
+				end
+			end
+			WAIT_INITIAL_ODR: begin
+				if((ga_item.write !== 1&#x27;b1) || (ga_item.addr !== 32&#x27;h0000_0204) || (ga_item.wdata !== last_idr)) begin
+					result = 1&#x27;b0;
+					`uvm_error(&quot;GPIO_SCB&quot;, $sformatf(&quot;Initial GPIO ODR mismatch: expected addr = 0x00000204, wdata = %08h, actual = %s&quot;, last_idr, ga_item.cvt2str()))
+				end else begin
+					gpio_state = WAIT_LOOP_IDR;
+				end
+			end
+			WAIT_LOOP_IDR: begin
+				if((ga_item.write !== 1&#x27;b0) || (ga_item.addr !== 32&#x27;h0000_0208)) begin
+					result = 1&#x27;b0;
+					`uvm_error(&quot;GPIO_SCB&quot;, $sformatf(&quot;LOOP GPIO IDR mismatch: expected addr = 0x00000208, write = 0, actual = %s&quot;, ga_item.cvt2str()))
+				end else begin
+					last_idr = ga_item.rdata;
+					shifted_data = ga_item.rdata &lt;&lt; 4;
+					if($isunknown(ga_item.rdata)) begin
+						result = 1&#x27;b0;
+						`uvm_error(&quot;GPIO_SCB&quot;, $sformatf(&quot;LOOP GPIO IDR contains X/Z: %08h&quot;, ga_item.rdata))
+					end
+					gpio_state = WAIT_SHIFT_ODR;
+				end
+			end
+			WAIT_SHIFT_ODR: begin
+				if((ga_item.write !== 1&#x27;b1) || (ga_item.addr !== 32&#x27;h0000_0204) || (ga_item.wdata !== shifted_data)) begin
+					result = 1&#x27;b0;
+					`uvm_error(&quot;GPIO_SCB&quot;, $sformatf(&quot;Shifted GPIO ODR mismatch: expected data = %08h, actual = %08h&quot;, shifted_data, ga_item.wdata))
+				end else begin
+					gpio_quick_done = 1&#x27;b1;
+					gpio_state = WAIT_INVERT_ODR;
+				end
+			end
+			WAIT_INVERT_ODR: begin
+				if((ga_item.write !== 1&#x27;b1) || (ga_item.addr !== 32&#x27;h0000_0204) || (ga_item.wdata !== ~shifted_data)) begin
+					result = 1&#x27;b0;
+					`uvm_error(&quot;GPIO_SCB&quot;, $sformatf(&quot;Inverted GPIO ODR mismatch: expected = %08h, actual = %08h&quot;, ~shifted_data, ga_item.wdata))
+				end else begin
+					gpio_loop_count++;
+					if(gpio_loop_count &gt;= 1) gpio_full_done = 1&#x27;b1;
+					gpio_state = WAIT_LOOP_IDR;
+				end
+			end
+			default: begin
+				result = 1&#x27;b0;
+				gpio_state = WAIT_GPIO_CTR;
+				`uvm_error(&quot;GPIO_SCB&quot;, &quot;Invalid GPIO sequence state&quot;)
+			end
+		endcase
+		gpio_transaction_count++;
+		return result;
+	endfunction
+
+	virtual function int expected_slave(logic [31:0] cpu_addr);
+		case(cpu_addr[31:28])
+			4&#x27;h1: return 0;
+			4&#x27;h2: begin
+				case(cpu_addr[11:8])
+					4&#x27;h0: return 1;
+					4&#x27;h1: return 2;
+					4&#x27;h2: return 3;
+					4&#x27;h3: return 4;
+					4&#x27;h4: return 5;
+					4&#x27;h5: return 6;
+					default: return -1;
+				endcase
+			end
+			default: return -1;
+		endcase
+	endfunction
+
+	virtual function void compare_pair(gpio_cpu_item gc_item, gpio_apb_item ga_item);
+		logic [31:0] expected_paddr;
+		logic [31:0] expected_rdata;
+		int expected_slave_id;
+		bit pair_ok;
+
+		pair_ok = 1;
+		expected_paddr = {4&#x27;b0000, gc_item.addr[27:0]};
+		expected_slave_id = expected_slave(gc_item.addr);
+
+		if(ga_item.slave_id != expected_slave_id) begin
+			pair_ok = 0;
+			`uvm_error(&quot;GPIO_SCB&quot;, $sformatf(&quot;slave mismatch: CPU addr = %08h, expected = %0d, actual = %0d&quot;, gc_item.addr, expected_slave_id, ga_item.slave_id))
+		end
+
+		if(ga_item.addr !== expected_paddr) begin
+			pair_ok = 0;
+			`uvm_error(&quot;GPIO_SCB&quot;, $sformatf(&quot;PADDR mismatch: expected = %08h, actual = %08h&quot;, expected_paddr, ga_item.addr))
+		end
+
+		if(ga_item.write !== gc_item.write) begin
+			pair_ok = 1&#x27;b0;
+			`uvm_error(&quot;GPIO_SCB&quot;, $sformatf(&quot;PWRITE mismatch: CPU = %0b, APB = %0b&quot;, gc_item.write, ga_item.write))
+		end
+
+		if(ga_item.itype !== gc_item.itype) begin
+			pair_ok = 1&#x27;b0;
+			`uvm_error(&quot;GPIO_SCB&quot;, $sformatf(&quot;itype mismatch: CPU = %03b, APB = %03b&quot;, gc_item.itype, ga_item.itype))
+		end
+
+		if(ga_item.write &amp;&amp; ga_item.wdata !== gc_item.wdata) begin
+			pair_ok = 1&#x27;b0;
+			`uvm_error(&quot;GPIO_SCB&quot;, $sformatf(&quot;PWDATA mismatch: CPU = %08h, APB = %08h&quot;, gc_item.wdata, ga_item.wdata))
+		end
+
+		if(!gc_item.write &amp;&amp; gc_item.rdata !== ga_item.rdata) begin
+			pair_ok = 1&#x27;b0;
+			`uvm_error(&quot;GPIO_SCB&quot;, $sformatf(&quot;read path mismatch: APB = %08h, CPU = %08h&quot;, ga_item.rdata, gc_item.rdata))
+		end
+
+		case(ga_item.slave_id)
+			0: begin
+				`uvm_info(&quot;RAM_SCB&quot;, $sformatf(&quot;RAM transaction allowed: %s&quot;, ga_item.cvt2str()), UVM_HIGH)
+			end
+			3: begin
+				if(pair_ok) begin
+					if(!check_gpio_transaction(ga_item)) pair_ok = 1&#x27;b0;
+				end
+			end
+			default: begin
+				pair_ok = 1&#x27;b0;
+				`uvm_error(&quot;GPIO_SCB&quot;, $sformatf(&quot;Unexpected slave: slave = %d, addr = %08h&quot;, ga_item.slave_id, ga_item.addr))
+			end
+		endcase
+
+		pair_count++;
+		if(pair_ok) begin
+			pass_count++;
+			`uvm_info(&quot;GPIO_SCB&quot;, $sformatf(&quot;transaction %0d passed: %s&quot;, pair_count, ga_item.cvt2str()), UVM_MEDIUM)
+		end else begin
+			fail_count++;
+			`uvm_info(&quot;GPIO_SCB&quot;, $sformatf(&quot;transaction %0d failed: %s&quot;, pair_count, ga_item.cvt2str()), UVM_MEDIUM)
+		end
+	endfunction
+
+	virtual function void report_phase(uvm_phase phase);
+		super.report_phase(phase);
+		`uvm_info(&quot;GPIO_SCB&quot;, $sformatf(&quot;RESULT : paired = %0d, passed = %0d, failed = %0d&quot;, pair_count, pass_count, fail_count), UVM_NONE)
+
+		if(fail_count != 0)
+			`uvm_error(&quot;GPIO_SCB&quot;, &quot;RV32I GPIO integration test failed&quot;)
+	endfunction
+endclass
+
+class gpio_coverage extends uvm_subscriber #(gpio_apb_item);
+	`uvm_component_utils(gpio_coverage)
+
+	gpio_apb_item ga_item;
+
+	covergroup gpio_covg;
+		option.per_instance = 1;
+		cp_slave: coverpoint ga_item.slave_id {
+			bins ram = {0};
+			bins gpio = {3};
+			ignore_bins unused = {1,2,4,5,6};
+		}
+		cp_write: coverpoint ga_item.write {
+			bins read = {1&#x27;b0};
+			bins write = {1&#x27;b1};
+		}
+		cp_gpio_offset: coverpoint ga_item.addr[11:0]
+			iff(ga_item.slave_id == 3) {
+			bins gpio_ctr = {12&#x27;h200};
+			bins gpio_odr = {12&#x27;h204};
+			bins gpio_idr = {12&#x27;h208};
+		}
+		cx_slave_dir: cross cp_slave, cp_write;
+		cx_gpio_addr_dir: cross cp_gpio_offset, cp_write;
+	endgroup
+
+	function new(string name = &quot;gpio_coverage&quot;, uvm_component p = null);
+		super.new(name, p);
+		gpio_covg = new();
+	endfunction
+
+	virtual function void write(gpio_apb_item t);
+		ga_item = t;
+		gpio_covg.sample(); // record coverpoint value to coverage db when function call
+	endfunction
+
+	virtual function void report_phase(uvm_phase phase);
+		`uvm_info(&quot;GPIO_COV&quot;, $sformatf(&quot; Coverage Report &quot;), UVM_NONE)
+		`uvm_info(&quot;GPIO_COV&quot;, $sformatf(&quot;Overall = %1.f%%&quot;, gpio_covg.get_coverage()), UVM_NONE)
+		`uvm_info(&quot;GPIO_COV&quot;, $sformatf(&quot;Slave = %1.f%%&quot;, gpio_covg.cp_slave.get_coverage()), UVM_NONE)
+		`uvm_info(&quot;GPIO_COV&quot;, $sformatf(&quot;Write = %1.f%%&quot;, gpio_covg.cp_write.get_coverage()), UVM_NONE)
+		`uvm_info(&quot;GPIO_COV&quot;, $sformatf(&quot;GPIO Offset = %1.f%%&quot;, gpio_covg.cp_gpio_offset.get_coverage()), UVM_NONE)
+		`uvm_info(&quot;GPIO_COV&quot;, $sformatf(&quot;Slave X Dir = %1.f%%&quot;, gpio_covg.cx_slave_dir.get_coverage()), UVM_NONE)
+		`uvm_info(&quot;GPIO_COV&quot;, $sformatf(&quot;GPIO X Dir = %1.f%%&quot;, gpio_covg.cx_gpio_addr_dir.get_coverage()), UVM_NONE)
+	endfunction
+endclass
+
+class gpio_environment extends uvm_env;
+	`uvm_component_utils(gpio_environment)
+
+	gpio_cpu_monitor gpio_cpu_mon;
+	gpio_apb_monitor gpio_apb_mon;
+	gpio_scoreboard gpio_scb;
+	gpio_coverage gpio_cov;
+
+	function new(string name = &quot;gpio_env&quot;, uvm_component p = null);
+		super.new(name, p);
+	endfunction
+
+	virtual function void build_phase(uvm_phase phase);
+		super.build_phase(phase);
+		gpio_cpu_mon = gpio_cpu_monitor::type_id::create(&quot;gpio_cpu_mon&quot;, this);
+		gpio_apb_mon = gpio_apb_monitor::type_id::create(&quot;gpio_apb_mon&quot;, this);
+		gpio_scb = gpio_scoreboard::type_id::create(&quot;gpio_scb&quot;, this);
+		gpio_cov = gpio_coverage::type_id::create(&quot;gpio_cov&quot;, this);
+	endfunction
+
+	virtual function void connect_phase(uvm_phase phase);
+		super.connect_phase(phase);
+		gpio_cpu_mon.analysis_port.connect(gpio_scb.cpu_fifo.analysis_export);
+		gpio_apb_mon.analysis_port.connect(gpio_scb.apb_fifo.analysis_export);
+		gpio_apb_mon.analysis_port.connect(gpio_cov.analysis_export);
+	endfunction
+endclass
+
+class rv32i_gpio_io_test extends uvm_test;
+	`uvm_component_utils(rv32i_gpio_io_test)
+
+	gpio_environment gpio_env;
+	virtual gpio_cpu_if gc_if;
+
+	function new(string name = &quot;rv32i_gpio_io_test&quot;, uvm_component p = null);
+		super.new(name, p);
+	endfunction
+
+	virtual function void build_phase(uvm_phase phase);
+		super.build_phase(phase);
+		if(!uvm_config_db #(virtual gpio_cpu_if)::get(this, &quot;&quot;, &quot;gc_if&quot;, gc_if))
+			`uvm_fatal(&quot;GPIO_TEST&quot;, &quot;unable to access CPU interface&quot;)
+
+		gpio_env = gpio_environment::type_id::create(&quot;gpio_env&quot;, this);
+	endfunction
+
+	virtual task run_phase(uvm_phase phase);
+		int unsigned timeout_cycles;
+
+		phase.raise_objection(this);
+		wait(gc_if.rst_n === 1&#x27;b1);
+
+		timeout_cycles = 0;
+		while (!gpio_env.gpio_scb.gpio_full_done &amp;&amp; timeout_cycles &lt; 200000) begin
+			@(gc_if.mon_cb);
+			timeout_cycles++;
+		end
+
+		if(!gpio_env.gpio_scb.gpio_full_done) begin
+			`uvm_error(&quot;GPIO_TEST&quot;, $sformatf(&quot;Timeout: GPIO full SEQ not Completed, GPIO transactions = %0d, APB transactions = %0d&quot;, gpio_env.gpio_scb.gpio_transaction_count, gpio_env.gpio_scb.pair_count))
+		end
+
+		repeat(5) @(gc_if.mon_cb);
+		phase.drop_objection(this);
+	endtask
+endclass
+
+module tb_rv32i_gpio_io_uvm();
+	logic clk = 0;
+	logic rst = 1;
+	logic [11:0] sw;
+	logic [11:0] led;
+
+	gpio_cpu_if gc_if(clk);
+	gpio_apb_if ga_if(clk);
+	gpio_pin_if gp_if(clk);
+
+	rv32i_top dut(
+		.clk(clk),
+		.rst(rst),
+		.sw(sw),
+		.led(led)
+	);
+
+  assign gc_if.rst_n     = dut.rst_n;
+  assign gc_if.transfer  = dut.transfer;
+  assign gc_if.bus_we    = dut.bus_we;
+  assign gc_if.itype     = dut.itype;
+  assign gc_if.bus_addr  = dut.bus_addr;
+  assign gc_if.bus_wdata = dut.bus_wdata;
+  assign gc_if.ready     = dut.ready;
+  assign gc_if.bus_rdata = dut.bus_rdata;
+
+  assign ga_if.rst_n   = dut.rst_n;
+  assign ga_if.PSEL    = {
+    dut.PSEL6, dut.PSEL5, dut.PSEL4, dut.PSEL3, dut.PSEL2, dut.PSEL1, dut.PSEL0
+  };
+  assign ga_if.PENABLE = dut.PENABLE;
+  assign ga_if.PADDR   = dut.PADDR;
+  assign ga_if.PWDATA  = dut.PWDATA;
+  assign ga_if.PWRITE  = dut.PWRITE;
+  assign ga_if.itype   = dut.itype;
+  assign ga_if.PREADY  = {
+    dut.PREADY6, dut.PREADY5, dut.PREADY4, dut.PREADY3,
+    dut.PREADY2, dut.PREADY1, dut.PREADY0
+  };
+  assign ga_if.PRDATA[0] = dut.PRDATA0;
+  assign ga_if.PRDATA[1] = dut.PRDATA1;
+  assign ga_if.PRDATA[2] = dut.PRDATA2;
+  assign ga_if.PRDATA[3] = dut.PRDATA3;
+  assign ga_if.PRDATA[4] = dut.PRDATA4;
+  assign ga_if.PRDATA[5] = dut.PRDATA5;
+  assign ga_if.PRDATA[6] = dut.PRDATA6;
+
+  assign gp_if.rst = rst;
+  assign gp_if.sw  = sw;
+  assign gp_if.led = led;
+
+	always #5 clk = ~clk;
+
+`ifdef VCS
+	initial begin
+		$fsdbDumpfile(&quot;wave.fsdb&quot;);
+		$fsdbDumpvars(0, tb_rv32i_gpio_uvm);
+	end
+`endif
+
+	initial begin
+		sw = 12&#x27;ha5a;
+		repeat (4) @(posedge clk);
+		@(negedge clk);
+		rst = 1&#x27;b0;
+	end
+
+	initial begin
+		uvm_config_db #(virtual gpio_cpu_if)::set(null, &quot;uvm_test_top*&quot;, &quot;gc_if&quot;, gc_if);
+		uvm_config_db #(virtual gpio_apb_if)::set(null, &quot;uvm_test_top.gpio_env.gpio_apb_mon&quot;, &quot;ga_if&quot;, ga_if);
+		uvm_config_db #(virtual gpio_pin_if)::set(null, &quot;uvm_test_top.gpio_env.gpio_scb&quot;, &quot;gp_if&quot;, gp_if);
+		run_test(&quot;rv32i_gpio_io_test&quot;);
+	end
+
+endmodule
+</code></pre></article><article class="file" id="f2"><h3>rv32i_apb_uvm/sources_1/imports/rtl/apb_gpio.sv<span>129줄</span></h3><pre><code>
+module apb_gpi (
+  input  logic        clk,
+  input  logic        rst_n,
+  input  logic        PSEL,
+  input  logic        PENABLE,
+  input  logic [31:0] PADDR,
+  input  logic [31:0] PWDATA,
+  input  logic        PWRITE,
+  input  logic [ 7:0] sw,
+  output logic        PREADY,
+  output logic [31:0] PRDATA
+);
+
+  localparam GPI_CTR_ADDR = 8&#x27;h00, GPI_IDR_ADDR = 8&#x27;h04;
+
+  logic [7:0] GPI_CTR; // 000h
+  logic [7:0] GPI_IDR; // 004h
+
+  assign PREADY = (PSEL &amp; PENABLE) ? 1&#x27;b1 : 1&#x27;b0;
+
+  always_ff @(posedge clk) begin
+    if (!rst_n) begin
+        GPI_CTR &lt;= 8&#x27;h0;
+    end else begin
+        if (PREADY &amp;&amp; PWRITE) begin
+            if (PADDR[7:0] == GPI_CTR_ADDR) GPI_CTR &lt;= PWDATA[7:0];
+        end
+    end
+  end
+
+  assign PRDATA = (PADDR[7:0] == GPI_CTR_ADDR) ? {24&#x27;h0, GPI_CTR} :
+                  (PADDR[7:0] == GPI_IDR_ADDR) ? {24&#x27;h0, GPI_IDR} : 32&#x27;hx;
+
+  genvar i;
+  generate
+      for (i = 0; i &lt; 8; i++) begin : gen_gpi_idr
+          assign GPI_IDR[i] = GPI_CTR[i] ? sw[i] : 1&#x27;bz;
+      end
+  endgenerate
+endmodule
+
+module apb_gpo (
+  input  logic        clk,
+  input  logic        rst_n,
+  input  logic        PSEL,
+  input  logic        PENABLE,
+  input  logic [31:0] PADDR,
+  input  logic [31:0] PWDATA,
+  input  logic        PWRITE,
+  output logic        PREADY,
+  output logic [31:0] PRDATA,
+  output logic [ 7:0] led
+);
+
+    logic [7:0] GPO_CTR; // 000h
+    logic [7:0] GPO_ODR; // 004h
+
+
+  assign PREADY = PSEL &amp;&amp; PENABLE;
+
+  always_ff @(posedge clk) begin
+    if (!rst_n) begin
+            GPO_CTR &lt;= 8&#x27;h0;
+            GPO_ODR &lt;= 8&#x27;h0;
+    end else if (PREADY &amp;&amp; PWRITE) begin
+      case (PADDR[11:0])
+        12&#x27;h100: GPO_CTR &lt;= PWDATA[7:0];
+        12&#x27;h104: GPO_ODR &lt;= PWDATA[7:0];
+        default: ;
+      endcase
+    end
+  end
+
+  assign led = GPO_CTR &amp; GPO_ODR;
+  assign PRDATA = {24&#x27;b0, led};
+
+endmodule
+
+module apb_gpio (
+  input  logic        clk,
+  input  logic        rst_n,
+  input  logic        PSEL,
+  input  logic        PENABLE,
+  input  logic [31:0] PADDR,
+  input  logic [31:0] PWDATA,
+  input  logic        PWRITE,
+  output logic        PREADY,
+  output logic [31:0] PRDATA,
+  inout  wire  [ 7:0] gpio
+);
+
+    logic [7:0] GPIO_CTR; // 000h
+    logic [7:0] GPIO_ODR; // 004h
+    logic [7:0] GPIO_IDR; // 008h
+
+  assign PREADY = PSEL &amp;&amp; PENABLE;
+
+generate
+  for(genvar i=0; i&lt;8; i++) begin : gen_gpio_dir
+    assign gpio[i] = GPIO_CTR[i] ? 1&#x27;bz : GPIO_ODR[i];
+    assign GPIO_IDR[i] = GPIO_CTR[i] ? gpio[i] : 1&#x27;b0;
+  end
+endgenerate
+
+  always_ff @(posedge clk or negedge rst_n) begin
+    if (!rst_n) begin
+      GPIO_CTR &lt;= 8&#x27;b0;
+      GPIO_ODR &lt;= 8&#x27;b0;
+    end else if (PREADY &amp;&amp; PWRITE) begin
+      case (PADDR[11:0])
+        12&#x27;h200: GPIO_CTR &lt;= PWDATA[7:0];
+        12&#x27;h204: GPIO_ODR &lt;= PWDATA[7:0];
+        default: ;
+      endcase
+    end
+  end
+
+  always_comb begin
+    case (PADDR[11:0])
+      12&#x27;h200: PRDATA = {24&#x27;b0, GPIO_CTR};
+      12&#x27;h204: PRDATA = {24&#x27;b0, GPIO_ODR};
+      12&#x27;h208: PRDATA = {24&#x27;b0, GPIO_IDR};
+      default: PRDATA = 32&#x27;b0;
+    endcase
+  end
+
+endmodule
+</code></pre></article><article class="file" id="f3"><h3>rv32i_apb_uvm/sources_1/imports/rtl/apb_ram.sv<span>86줄</span></h3><pre><code>module apb_bram(
+	input		logic			clk,
+	input		logic [ 2:0]	itype,
+	input		logic			PSEL,
+	input		logic			PENABLE,
+	input		logic [31:0]	PADDR,
+	input		logic [31:0]	PWDATA,
+	input		logic			PWRITE,
+	output	    logic			PREADY,
+	output	    logic [31:0]	PRDATA
+);
+
+	logic [31:0] dmem[0:127];
+
+	assign PREADY	= (PENABLE &amp; PSEL) ? 1&#x27;b1:1&#x27;b0;
+
+
+	// store
+	always_ff @(posedge clk) begin
+		if (PREADY &amp;&amp; PWRITE) begin
+			case(itype)
+                // SB
+                3&#x27;b000: begin
+                    case (PADDR[1:0])
+                        2&#x27;b00: dmem[PADDR[31:2]][7:0]   &lt;= PWDATA[7:0];
+                        2&#x27;b01: dmem[PADDR[31:2]][15:8]  &lt;= PWDATA[7:0];
+                        2&#x27;b10: dmem[PADDR[31:2]][23:16] &lt;= PWDATA[7:0];
+                        2&#x27;b11: dmem[PADDR[31:2]][31:24] &lt;= PWDATA[7:0];
+                    endcase
+                end
+
+                // SH
+                3&#x27;b001: begin
+                    case (PADDR[1:0])
+                        2&#x27;b00: dmem[PADDR[31:2]][15:0]  &lt;= PWDATA[15:0];
+                        2&#x27;b10: dmem[PADDR[31:2]][31:16] &lt;= PWDATA[15:0];
+                    endcase
+                end
+			    // SW
+				3&#x27;b010:		dmem[PADDR[31:2]]	&lt;= PWDATA;
+				default:	dmem[PADDR[31:2]]	&lt;= dmem[PADDR[31:2]];
+			endcase
+		end
+	end
+	
+	// load 
+    // using itype condition 
+    logic [31:0] read_word;
+    logic [ 7:0] read_byte;
+    logic [15:0] read_half;
+
+    assign read_word = dmem[PADDR[8:2]];
+    always_comb begin
+        case (PADDR[1:0])
+            2&#x27;b00:   read_byte = read_word[7:0];
+            2&#x27;b01:   read_byte = read_word[15:8];
+            2&#x27;b10:   read_byte = read_word[23:16];
+            2&#x27;b11:   read_byte = read_word[31:24];
+            default: read_byte = 8&#x27;b0;
+        endcase
+
+        case (PADDR[1])
+            1&#x27;b0: read_half = read_word[15:0];
+            1&#x27;b1: read_half = read_word[31:16];
+            default: read_half = 16&#x27;b0;
+        endcase
+    end
+
+    always_comb begin
+        PRDATA = 32&#x27;hz;
+        if (PREADY &amp;&amp; !PWRITE) begin
+            case (itype)
+                3&#x27;b000:  PRDATA = {{24{read_byte[7]}}, read_byte};  // LB
+                3&#x27;b001:  PRDATA = {{16{read_half[15]}}, read_half};  // LH
+                3&#x27;b010:  PRDATA = read_word;  // LW
+                3&#x27;b100:  PRDATA = {24&#x27;b0, read_byte};  // LBU
+                3&#x27;b101:  PRDATA = {16&#x27;b0, read_half};  // LHU
+                default: PRDATA = 32&#x27;hz;
+            endcase
+        end
+    end
+endmodule
+
+
+
+</code></pre></article><article class="file" id="f4"><h3>rv32i_apb_uvm/sources_1/imports/rtl/apb_requester.sv<span>238줄</span></h3><pre><code>module apb_requester(
+  // cpu interface
+  input   logic         clk,
+  input   logic         rst_n,
+  input   logic [31:0]  bus_addr,
+  input   logic [31:0]  bus_wdata,
+  input   logic         transfer,
+  input   logic         bus_we,
+  output  logic         ready,
+  output  logic [31:0]  bus_rdata,
+  
+  // apb interface
+  input logic PREADY0, // APB RAM
+  input logic PREADY1, // GPI
+  input logic PREADY2, // GPO
+  input logic PREADY3, // GPIO
+  input logic PREADY4, // FND
+  input logic PREADY5, // UART
+  input logic PREADY6,
+
+  input logic [31:0] PRDATA0,
+  input logic [31:0] PRDATA1,
+  input logic [31:0] PRDATA2,
+  input logic [31:0] PRDATA3,
+  input logic [31:0] PRDATA4,
+  input logic [31:0] PRDATA5,
+  input logic [31:0] PRDATA6,
+
+  output logic [31:0] PADDR,
+  output logic [31:0] PWDATA,
+  output logic        PWRITE,
+  output logic        PENABLE,
+
+  output logic        PSEL0,
+  output logic        PSEL1,
+  output logic        PSEL2,
+  output logic        PSEL3,
+  output logic        PSEL4,
+  output logic        PSEL5,
+  output logic        PSEL6
+);
+
+  typedef enum logic [1:0] {
+    IDLE,
+    SETUP,
+    ACCESS
+  } state_e;
+
+  state_e ns, cs;
+
+  logic addr_dec_en;
+  logic [2:0] mux_sel;
+
+  logic [31:0] temp_PADDR, temp_PADDR_next;
+  logic [31:0] temp_PWDATA, temp_PWDATA_next;
+  logic temp_PWRITE, temp_PWRITE_next;
+  
+  assign PADDR  = {4&#x27;b0000,temp_PADDR[27:0]}; // 왜?
+  assign PWDATA = temp_PWDATA;
+  assign PWRITE = temp_PWRITE;
+
+  always_ff@(posedge clk) begin
+    if(!rst_n) begin
+      cs &lt;= IDLE;
+      temp_PADDR  &lt;= 32&#x27;h0;
+      temp_PWDATA &lt;= 32&#x27;h0;
+      temp_PWRITE &lt;= 1&#x27;b0;
+    end
+    else begin
+      cs &lt;= ns;
+      temp_PADDR  &lt;= temp_PADDR_next;
+      temp_PWDATA &lt;= temp_PWDATA_next;
+      temp_PWRITE &lt;= temp_PWRITE_next;
+    end
+  end
+
+  always_comb begin
+    ns            = cs;
+    temp_PADDR_next  = temp_PADDR;
+    temp_PWDATA_next = temp_PWDATA;
+    temp_PWRITE_next = temp_PWRITE;
+
+    addr_dec_en   = 1&#x27;b0; 
+    PENABLE       = 1&#x27;b0; // 1?
+    case(cs)
+      IDLE : begin
+        if(transfer) begin
+          temp_PADDR_next  = bus_addr;
+          temp_PWDATA_next = bus_wdata;
+          temp_PWRITE_next = bus_we;
+          ns = SETUP;
+        end
+      end
+      SETUP : begin
+        addr_dec_en = 1&#x27;b1;
+        PENABLE     = 1&#x27;b0;
+        ns          = ACCESS;
+      end
+      ACCESS : begin
+        addr_dec_en = 1&#x27;b1;
+        PENABLE     = 1&#x27;b1;
+        if(ready) ns = IDLE;
+      end
+    endcase
+  end
+
+  address_decoder U_APB_DECODER(
+    .enable(addr_dec_en),
+    .mux_sel(mux_sel),
+    .PADDR(temp_PADDR),
+    .*
+  );
+
+  apb_mux U_APB_MUX(
+    .mux_sel(mux_sel),
+    .*
+  );
+
+
+endmodule
+
+module address_decoder(
+  input  logic        enable,
+  input  logic [31:0] PADDR,
+  output logic        PSEL0,
+  output logic        PSEL1,
+  output logic        PSEL2,
+  output logic        PSEL3,
+  output logic        PSEL4,
+  output logic        PSEL5,
+  output logic        PSEL6,
+  output logic [2:0]  mux_sel
+);
+
+  always_comb begin
+    mux_sel = 0; 
+    PSEL0 = 0; 
+    PSEL1 = 0;
+    PSEL2 = 0;
+    PSEL3 = 0;
+    PSEL4 = 0;
+    PSEL5 = 0;
+    PSEL6 = 0;
+    if(enable) begin 
+      case(PADDR[31:28])
+        4&#x27;b0001 : begin
+          PSEL0 = 1;
+          mux_sel = 3&#x27;b000;
+        end
+        4&#x27;b0010 : begin
+          case(PADDR[11:8])
+            4&#x27;b0000: begin
+              PSEL1 = 1&#x27;b1;
+              mux_sel = 3&#x27;b001;
+            end
+            4&#x27;b0001: begin
+              PSEL2 = 1&#x27;b1;
+              mux_sel = 3&#x27;b010;
+            end
+            4&#x27;b0010: begin
+              PSEL3 = 1&#x27;b1;
+              mux_sel = 3&#x27;b011;
+            end
+            4&#x27;b0011: begin
+              PSEL4 = 1&#x27;b1;
+              mux_sel = 3&#x27;b100;
+            end
+            4&#x27;b0100: begin
+              PSEL5 = 1&#x27;b1;
+              mux_sel = 3&#x27;b101;
+            end
+            4&#x27;b0101: begin
+              PSEL6 = 1&#x27;b1;
+              mux_sel = 3&#x27;b110;
+            end
+           endcase
+        end
+      endcase
+    end
+  end
+
+endmodule
+
+module apb_mux(
+  input   logic [ 2:0]  mux_sel,
+  input   logic [31:0]  PRDATA0,
+  input   logic [31:0]  PRDATA1,
+  input   logic [31:0]  PRDATA2,
+  input   logic [31:0]  PRDATA3,
+  input   logic [31:0]  PRDATA4,
+  input   logic [31:0]  PRDATA5,
+  input   logic [31:0]  PRDATA6,
+  input   logic         PREADY0,
+  input   logic         PREADY1,
+  input   logic         PREADY2,
+  input   logic         PREADY3,
+  input   logic         PREADY4,
+  input   logic         PREADY5,
+  input   logic         PREADY6,
+  output  logic [31:0]  bus_rdata,
+  output  logic         ready
+);
+  always_comb begin
+      bus_rdata = PRDATA0;
+      ready     = PREADY0;
+    case(mux_sel)
+      3&#x27;b000: begin
+        bus_rdata = PRDATA0;
+        ready     = PREADY0;
+      end
+      3&#x27;b001: begin
+        bus_rdata = PRDATA1;
+        ready     = PREADY1;
+      end
+      3&#x27;b010: begin
+        bus_rdata = PRDATA2;
+        ready     = PREADY2;
+      end
+      3&#x27;b011: begin
+        bus_rdata = PRDATA3;
+        ready     = PREADY3;
+      end
+      3&#x27;b100: begin
+        bus_rdata = PRDATA4;
+        ready     = PREADY4;
+      end
+      3&#x27;b101: begin
+        bus_rdata = PRDATA5;
+        ready     = PREADY5;
+      end
+      3&#x27;b110: begin
+        bus_rdata = PRDATA6;
+        ready     = PREADY6;
+      end
+    endcase
+  end
+endmodule
+</code></pre></article><article class="file" id="f5"><h3>rv32i_apb_uvm/sources_1/imports/rtl/control_unit.sv<span>159줄</span></h3><pre><code>module control_unit
+    import rv32i_pkg::*;
+(
+    input  logic [31:0] instr_code,
+    input  logic        ready,  // from APB requester
+    input  logic        clk,
+    input  logic        rst_n,
+    output logic        pc_en,        // 신호 추가
+    output logic        rf_we,
+    output logic        alu_srcsel,
+    output logic        branch,
+    output logic        jal,
+    output logic        jalr,
+    output logic [ 3:0] alu_control,
+    output logic [ 2:0] rf_srcsel,
+    output logic        bus_we,
+    output logic        transfer, // to apb requester
+    output logic [ 2:0] itype
+);
+    logic         [2:0] funct3;
+
+    opcode_e            opcode;
+    instr_btype_e       instr_btype;
+    instr_rtype_e       instr_rtype;
+
+    typedef enum logic [2:0] { FETCH, DECODE, EXECUTE, MEM, WB } state_e;
+
+    state_e c_state, n_state;
+
+
+    assign funct3 = instr_code[14:12];
+    assign opcode = opcode_e&#x27;(instr_code[6:0]);
+    //for debuging
+    assign instr_rtype = instr_rtype_e&#x27;(alu_control);
+    assign instr_btype = instr_btype_e&#x27;(funct3);
+
+
+
+    always_ff @(posedge clk) begin
+        if (!rst_n) c_state &lt;= FETCH;
+        else c_state &lt;= n_state;
+    end
+
+        always_comb begin
+            n_state     = c_state;
+            rf_we       = 1&#x27;b0;
+            alu_srcsel  = 1&#x27;b0;
+            alu_control = 4&#x27;b0_000;
+            rf_srcsel   = 3&#x27;d0;
+            branch      = 1&#x27;b0;
+            jal         = 1&#x27;b0;
+            jalr        = 1&#x27;b0;
+            bus_we         = 1&#x27;b0;
+            transfer    = 1&#x27;b0;
+            itype       = 3&#x27;b111;
+            pc_en       = 1&#x27;b0;
+            case (c_state)
+                FETCH: begin
+                    pc_en       = 1&#x27;b1;
+                    n_state     = DECODE;
+                end
+
+                DECODE: begin
+                    n_state = EXECUTE;
+                end
+
+                EXECUTE: begin
+                    case (opcode)
+                        OP_RTYPE: begin
+                            rf_we       = 1&#x27;b1;
+                            alu_control = {instr_code[30], funct3};
+                            n_state     = FETCH;
+                        end
+                        OP_STYPE: begin
+                            rf_we       = 1&#x27;b0;
+                            alu_srcsel  = 1&#x27;b1;
+                            n_state     = MEM;
+                        end
+                        OP_ITYPE: begin
+                            rf_we      = 1&#x27;b1;
+                            alu_srcsel = 1&#x27;b1;
+                            if (funct3 == 3&#x27;b101)
+                                alu_control = {instr_code[30], funct3};
+                            else alu_control = {1&#x27;b0, funct3};
+                            n_state   = FETCH;
+                        end
+                        OP_ILTYPE: begin
+                            alu_srcsel  = 1&#x27;b1;
+                            n_state     = MEM;
+                        end
+
+                        OP_BTYPE: begin
+                            alu_control = {1&#x27;b0, funct3};
+                            branch      = 1&#x27;b1;
+                            n_state   = FETCH;
+                        end
+
+                        OP_ULTYPE: begin
+                            rf_we       = 1&#x27;b1;
+                            rf_srcsel   = 3&#x27;d2;
+                            n_state     = FETCH;
+                        end
+
+                        OP_UATYPE: begin
+                            rf_we       = 1&#x27;b1;
+                            rf_srcsel   = 3&#x27;d3;
+                            n_state     = FETCH;
+                        end
+
+                        OP_JTYPE: begin
+                            rf_we       = 1&#x27;b1;
+                            rf_srcsel   = 3&#x27;d4;
+                            jal         = 1&#x27;b1;
+                            n_state     = FETCH;
+                        end
+
+                        OP_JLTYPE: begin
+                            rf_we     = 1&#x27;b1;
+                            rf_srcsel = 3&#x27;d4;
+                            jalr      = 1&#x27;b1;
+                            n_state   = FETCH;
+                        end
+                    endcase
+                end
+                MEM: begin
+                    itype    = funct3;
+                    transfer = 1&#x27;b1;
+
+                    case (opcode)
+
+                        OP_STYPE: begin
+                            bus_we = 1&#x27;b1;
+
+                            if (ready)
+                                n_state = FETCH;
+                        end
+
+                        OP_ILTYPE: begin
+                            bus_we = 1&#x27;b0;
+
+                            if (ready)
+                                n_state = WB;
+                        end
+
+                    endcase
+                end
+
+                WB: begin
+                    rf_we     = 1&#x27;b1;
+                    rf_srcsel = 3&#x27;d1;
+                    n_state   = FETCH;
+                end
+            endcase
+        end
+
+
+endmodule
+
+</code></pre></article><article class="file" id="f6"><h3>rv32i_apb_uvm/sources_1/imports/rtl/data_memoery.sv<span>60줄</span></h3><pre><code>module data_memory (
+    input logic        clk,
+    input logic [31:0] daddr,
+    input logic [31:0] dwdata,
+    input logic        dwe,
+    input logic [ 2:0] itype,    // 000 001 010
+    output logic [31:0] drdata
+  );
+    logic [31:0] dmem[0:127];
+
+    always_ff @(posedge clk) begin
+        if (dwe) begin
+            case (itype)
+                3&#x27;b000: begin
+                    case (daddr[1:0])
+                        2&#x27;b00: dmem[daddr[8:2]][7:0] &lt;= dwdata[7:0];
+                        2&#x27;b01: dmem[daddr[8:2]][15:8] &lt;= dwdata[7:0];
+                        2&#x27;b10: dmem[daddr[8:2]][23:16] &lt;= dwdata[7:0];
+                        2&#x27;b11: dmem[daddr[8:2]][31:24] &lt;= dwdata[7:0];
+                    endcase
+                end
+
+                3&#x27;b001: begin
+                    case (daddr[1])
+                        1&#x27;b0: dmem[daddr[8:2]][15:0] &lt;= dwdata[15:0];
+                        1&#x27;b1: dmem[daddr[8:2]][31:16] &lt;= dwdata[15:0];
+                    endcase
+                end
+
+                3&#x27;b010: begin
+                    dmem[daddr[8:2]] &lt;= dwdata;
+                end
+
+                default: ;
+            endcase
+        end
+    end
+    // load 
+    // using itype condition 
+    logic [31:0] read_word;
+    logic [7:0] read_byte;
+    logic [15:0] read_half;
+
+    assign read_word = dmem[daddr[31:2]];
+    assign read_byte = read_word[8*daddr[1:0] +: 8];
+    assign read_half = read_word[16*daddr[1] +: 16];
+
+    always_comb begin
+        drdata = 32&#x27;b0;
+        case (itype)
+            3&#x27;b000: drdata = {{24{read_byte[7]}}, read_byte}; // LB
+            3&#x27;b001: drdata = {{16{read_half[15]}}, read_half}; // LH
+            3&#x27;b010: drdata = read_word;                       // LW
+            3&#x27;b100: drdata = {24&#x27;b0, read_byte};               // LBU
+            3&#x27;b101: drdata = {16&#x27;b0, read_half};               // LHU
+            default: drdata = 32&#x27;b0;
+        endcase
+    end
+endmodule
+</code></pre></article><article class="file" id="f7"><h3>rv32i_apb_uvm/sources_1/imports/rtl/datapath.sv<span>342줄</span></h3><pre><code>// `define SIMULATION
+
+module datapath (
+		input  logic        clk,
+		input  logic        rst_n,
+		input  logic        rf_we,
+		input  logic        pc_en,
+		input  logic        alu_srcsel,
+		input  logic [ 2:0] rf_srcsel,
+    input  logic        branch,
+    input  logic        jal,
+    input  logic        jalr,
+    input  logic [31:0] bus_rdata,
+    input  logic [ 3:0] alu_control,
+    input  logic [31:0] instr_code,
+    output logic [31:0] instr_addr,
+    output logic [31:0] bus_addr,
+    output logic [31:0] bus_wdata
+);
+
+    logic [31:0] alu_result, rf_rd1, rf_rd2, pc;
+    logic [31:0] imm_extend, alu_muxout, wb_muxout, pc_imm, pc_4;
+    logic b_taken;
+    logic [31:0]
+        dec2exe_rs1,
+        dec2exe_rs2,
+        dec2exe_imm,
+        exe2mem_alu,
+        exe2mem_rs2,
+        mem2wb_rdata;
+
+    assign bus_addr = exe2mem_alu;
+    assign bus_wdata = exe2mem_rs2;
+    assign instr_addr = pc;
+
+    reg_file U_REG_FILE (
+        .clk(clk),
+        .ra1(instr_code[19:15]),
+        .ra2(instr_code[24:20]),
+        .wa (instr_code[11:7]),
+        .wd (wb_muxout),
+        .we (rf_we),
+        .rd1(rf_rd1),
+        .rd2(rf_rd2)
+    );
+
+    reg_state U_DEC_RS1 (
+        .clk(clk),
+        .rst_n(rst_n),
+        .data_in(rf_rd1),
+        .data_out(dec2exe_rs1)
+    );
+
+    reg_state U_DEC_RS2 (
+        .clk(clk),
+        .rst_n(rst_n),
+        .data_in(rf_rd2),
+        .data_out(dec2exe_rs2)
+    );
+
+    imm_extend U_IMM_EXTEND (
+        .instr_code(instr_code),
+        .imm_extend(imm_extend)
+    );
+
+    reg_state U_DEC_IMM (
+        .clk(clk),
+        .rst_n(rst_n),
+        .data_in(imm_extend),
+        .data_out(dec2exe_imm)
+    );
+
+    mux2x1 U_ALUMUX (
+        .sel(alu_srcsel),
+        .in0(dec2exe_rs2),
+        .in1(dec2exe_imm),
+        .mux_out(alu_muxout)
+    );
+
+    alu U_ALU (
+        .rs1(dec2exe_rs1),
+        .rs2(alu_muxout),
+        .alu_control(alu_control),
+        .alu_result(alu_result),
+        .b_taken(b_taken)
+    );
+
+    reg_state U_EXE_ALU (
+        .clk(clk),
+        .rst_n(rst_n),
+        .data_in(alu_result),
+        .data_out(exe2mem_alu)
+    );
+
+    reg_state U_EXE_RS2 (
+        .clk(clk),
+        .rst_n(rst_n),
+        .data_in(dec2exe_rs2),
+        .data_out(exe2mem_rs2)
+    );
+
+    reg_state U_MEM_RDATA(
+        .clk(clk),
+        .rst_n(rst_n),
+        .data_in(bus_rdata),
+        .data_out(mem2wb_rdata)
+    );
+
+    program_counter U_PC (
+        .clk(clk),
+        .rst_n(rst_n),
+        .pc_en(pc_en),
+        .b_taken(b_taken),
+        .branch(branch),
+        .jal(jal),
+        .jalr(jalr),
+        .rf_rd1(dec2exe_rs1),
+        .imm_extend(dec2exe_imm),
+        .pc(pc),
+        .pc_4(pc_4),
+        .pc_imm(pc_imm)
+    );
+
+    mux5x1 U_WB_MUX (
+        .sel(rf_srcsel),
+        .in0(alu_result),
+        .in1(mem2wb_rdata),
+        .in2(dec2exe_imm),
+        .in3(pc_imm),
+        .in4(pc_4),
+        .mux_out(wb_muxout)
+    );
+
+endmodule
+
+module mux2x1 (
+    input  logic        sel,
+    input  logic [31:0] in0,
+    input  logic [31:0] in1,
+    output logic [31:0] mux_out
+);
+
+    assign mux_out = (sel) ? in1 : in0;
+
+endmodule
+
+module mux5x1 (
+    input  logic [ 2:0] sel,
+    input  logic [31:0] in0,
+    input  logic [31:0] in1,
+    input  logic [31:0] in2,
+    input  logic [31:0] in3,
+    input  logic [31:0] in4,
+    output logic [31:0] mux_out
+);
+
+    always_comb begin
+        mux_out = 32&#x27;d0;
+        case (sel)
+            3&#x27;d0: mux_out = in0;
+            3&#x27;d1: mux_out = in1;
+            3&#x27;d2: mux_out = in2;
+            3&#x27;d3: mux_out = in3;
+            3&#x27;d4: mux_out = in4;
+            default: mux_out = 32&#x27;d0;
+        endcase
+    end
+endmodule
+
+module reg_state (
+    input  logic        clk,
+    input  logic        rst_n,
+    input  logic [31:0] data_in,
+    output logic [31:0] data_out
+);
+
+    always_ff @(posedge clk) begin
+        if (!rst_n) data_out &lt;= 32&#x27;b0;
+        else data_out &lt;= data_in;
+    end
+
+endmodule
+
+module reg_file (
+    input  logic        clk,
+    input  logic [ 4:0] ra1,
+    input  logic [ 4:0] ra2,
+    input  logic [ 4:0] wa,
+    input  logic [31:0] wd,
+    input  logic        we,
+    output logic [31:0] rd1,
+    output logic [31:0] rd2
+);
+
+    logic [31:0] ram_file[1:31];
+
+    always @(posedge clk) begin
+        if (we) ram_file[wa] &lt;= wd;
+    end
+
+    assign rd1 = (ra1 != 0) ? ram_file[ra1] : 32&#x27;d0;
+    assign rd2 = (ra2 != 0) ? ram_file[ra2] : 32&#x27;d0;
+
+endmodule
+
+module alu (
+    input logic [31:0] rs1,
+    input logic [31:0] rs2,
+    input logic [3:0] alu_control,
+    output logic [31:0] alu_result,
+    output logic b_taken
+);
+
+    always_comb begin
+        alu_result = 32&#x27;h0000_0000;
+        case (alu_control)
+            // {funct7[5], funct3}
+            4&#x27;b0_000: alu_result = rs1 + rs2;  // add
+            4&#x27;b1_000: alu_result = rs1 - rs2;  // sub
+            4&#x27;b0_100: alu_result = rs1 ^ rs2;  // xor
+            4&#x27;b0_110: alu_result = rs1 | rs2;  // or
+            4&#x27;b0_111: alu_result = rs1 &amp; rs2;  // and
+
+            4&#x27;b0_001: alu_result = rs1 &lt;&lt; rs2[4:0];  // sll
+            4&#x27;b0_101: alu_result = rs1 &gt;&gt; rs2[4:0];  // srl
+            4&#x27;b1_101: alu_result = $signed(rs1) &gt;&gt;&gt; rs2[4:0];  // sra
+            4&#x27;b0_010: alu_result = $signed(rs1) &lt; $signed(rs2) ? 32&#x27;d1 : 32&#x27;d0;  // slt
+            4&#x27;b0_011: alu_result = rs1 &lt; rs2 ? 32&#x27;d1 : 32&#x27;d0;  // sltu
+        endcase
+    end
+    always_comb begin
+        b_taken = 1&#x27;b0;
+
+        case (alu_control)
+            4&#x27;b0_000: b_taken = ($signed(rs1) == $signed(rs2));  // BEQ
+            4&#x27;b0_001: b_taken = ($signed(rs1) != $signed(rs2));  // BNE
+            4&#x27;b0_100: b_taken = ($signed(rs1) &lt; $signed(rs2));  // BLT
+            4&#x27;b0_101: b_taken = ($signed(rs1) &gt;= $signed(rs2));  // BGE
+            4&#x27;b0_110: b_taken = (rs1 &lt; rs2);  // BLTU
+            4&#x27;b0_111: b_taken = (rs1 &gt;= rs2);  // BGEU
+            default:  b_taken = 1&#x27;b0;
+        endcase
+    end
+endmodule
+
+// imm extender
+module imm_extend
+    import rv32i_pkg::*;
+(
+    input  logic [31:0] instr_code,
+    output logic [31:0] imm_extend
+
+);
+    opcode_e opcode;
+    assign opcode = opcode_e&#x27;(instr_code[6:0]);  // opcode casting operator
+    always_comb begin
+        case (opcode)
+            OP_STYPE:
+            imm_extend = {
+                {20{instr_code[31]}}, instr_code[31:25], instr_code[11:7]
+            };
+            OP_BTYPE:
+            imm_extend = {
+                {20{instr_code[31]}},
+                instr_code[7],
+                instr_code[30:25],
+                instr_code[11:8],
+                1&#x27;b0
+            };
+            OP_ITYPE, OP_ILTYPE, OP_JLTYPE:
+            imm_extend = {{20{instr_code[31]}}, instr_code[31:20]};
+            OP_JTYPE:
+            imm_extend = {
+                {11{instr_code[31]}},
+                instr_code[31],
+                instr_code[19:12],
+                instr_code[20],
+                instr_code[30:21],
+                1&#x27;b0
+            };
+            OP_ULTYPE, OP_UATYPE: imm_extend = {instr_code[31:12], 12&#x27;b0};
+        endcase
+    end
+endmodule
+
+module program_counter (
+    input  logic        clk,
+    input  logic        rst_n,
+    input  logic        pc_en,
+    input  logic        jal,
+    input  logic        jalr,
+    input  logic        b_taken,
+    input  logic        branch,
+    input  logic [31:0] rf_rd1,
+    input  logic [31:0] imm_extend,
+    output logic [31:0] pc,
+    output logic [31:0] pc_4,
+    output logic [31:0] pc_imm
+);
+
+    logic pc_srcsel;
+    logic [31:0] rd1_muxout;
+    logic [31:0] pc_next;
+    logic [31:0] exe2fetch_pc;
+    assign pc_srcsel = jal || jalr || (b_taken &amp;&amp; branch);
+
+    assign pc_4 = pc + 4;
+    assign pc_imm = jalr
+             ? ((rd1_muxout + imm_extend) &amp; 32&#x27;hFFFF_FFFE)
+             :  (rd1_muxout + imm_extend);
+
+    mux2x1 U_RD1MUX (
+        .sel(jalr),
+        .in0(pc),
+        .in1(rf_rd1),
+        .mux_out(rd1_muxout)
+    );
+
+    mux2x1 U_PCMUX (
+        .sel(pc_srcsel),
+        .in0(pc_4),
+        .in1(pc_imm),
+        .mux_out(pc_next)
+    );
+
+    reg_state U_EXE_PC (
+        .clk(clk),
+        .rst_n(rst_n),
+        .data_in(pc_next),
+        .data_out(exe2fetch_pc)
+    );
+
+    always_ff @(posedge clk) begin
+        if (!rst_n) pc &lt;= 32&#x27;d0;
+        else begin
+            if (pc_en) pc &lt;= exe2fetch_pc;
+        end
+    end
+
+endmodule
+
+</code></pre></article><article class="file" id="f8"><h3>rv32i_apb_uvm/sources_1/imports/rtl/define.svh<span>14줄</span></h3><pre><code>// R_type
+`define ADD   4&#x27;b0_000
+`define SUB   4&#x27;b1_000
+`define SLL   4&#x27;b0_001
+`define SLT   4&#x27;b0_010
+`define SLTU  4&#x27;b0_011
+`define XOR   4&#x27;b0_100
+`define SRL   4&#x27;b0_101
+`define SRA   4&#x27;b1_101
+`define OR    4&#x27;b0_110
+`define AND   4&#x27;b0_111
+
+// B_type
+</code></pre></article><article class="file" id="f9"><h3>rv32i_apb_uvm/sources_1/imports/rtl/instruction_rom.sv<span>27줄</span></h3><pre><code>module instruction_rom (
+	input	logic [31:0] instr_addr,
+	output	logic [31:0] instr_code
+);
+
+	logic [31:0] instr_rom [0:127];
+
+    `ifdef SIMULATION_TEST
+	initial begin
+		instr_rom[0]	= 32&#x27;h0041_82b3;	// add x5, x3, x4
+		instr_rom[1]	= 32&#x27;h0053_2323;	// store word x5, 6(x6)
+		instr_rom[2]	= 32&#x27;h0023_8413;	// addi  word x8, x7, 2
+		instr_rom[3]	= 32&#x27;h0063_2503;	// lw    x10, 6(x6)
+		instr_rom[4]	= 32&#x27;hfe62_8ce3;	// beq    x5, 6(x6)
+		instr_rom[5]	= 32&#x27;hfe62_9ce3;	// beq    x5, -8(x6)
+		//instr_rom[6]	= 32&#x27;h1234_5537;	// 
+	end
+    `endif
+
+    initial
+        $readmemh(&quot;rom_code_apb_ram.mem&quot;, instr_rom);
+
+
+	assign instr_code = instr_rom[instr_addr[31:2]];
+
+endmodule
+</code></pre></article><article class="file" id="f10"><h3>rv32i_apb_uvm/sources_1/imports/rtl/rom_code_apb_ram.mem<span>121줄</span></h3><pre><code>10000137
+20010113
+fe010113
+00112e23
+00812c23
+02010413
+100007b7
+12345737
+67870713
+00e7a023
+fe042623
+00f00593
+200007b7
+20078513
+108000ef
+200007b7
+20078513
+16c000ef
+00050793
+fef42623
+fec42783
+00078593
+200007b7
+20078513
+118000ef
+200007b7
+20078513
+144000ef
+00050793
+fef42623
+fec42783
+00479793
+fef42623
+fec42783
+00078593
+200007b7
+20078513
+0e4000ef
+00a00513
+028000ef
+fec42783
+fff7c793
+00078593
+200007b7
+20078513
+0c4000ef
+00a00513
+008000ef
+fa5ff06f
+fd010113
+02112623
+02812423
+03010413
+fca42e23
+fe042623
+fe042423
+03c0006f
+fe042223
+01c0006f
+fec42783
+00178793
+fef42623
+fe442783
+00178793
+fef42223
+fe442703
+0ff00793
+fee7d0e3
+fe842783
+00178793
+fef42423
+fe842703
+fdc42783
+fcf740e3
+00000013
+00000013
+02c12083
+02812403
+03010113
+00008067
+fe010113
+00112e23
+00812c23
+02010413
+fea42623
+feb42423
+fec42783
+fe842703
+00e7a023
+00000013
+01c12083
+01812403
+02010113
+00008067
+fe010113
+00112e23
+00812c23
+02010413
+fea42623
+feb42423
+fec42783
+fe842703
+00e7a223
+00000013
+01c12083
+01812403
+02010113
+00008067
+fe010113
+00112e23
+00812c23
+02010413
+fea42623
+fec42783
+0087a783
+00078513
+01c12083
+01812403
+02010113
+00008067
+</code></pre></article><article class="file" id="f11"><h3>rv32i_apb_uvm/sources_1/imports/rtl/rv32i_cpu.sv<span>118줄</span></h3><pre><code>module rv32i_top (
+    input               clk,
+    input               rst,
+    input  logic [11:0] sw,
+    output logic [11:0] led
+);
+    logic rst_n;
+    assign rst_n = ~rst;
+
+    logic [31:0] instr_code;
+    logic [31:0] instr_addr;
+    logic [31:0] bus_addr;
+    logic [31:0] bus_wdata;
+    logic [31:0] bus_rdata;
+    logic        bus_we;
+    logic        ready;
+    logic        transfer;
+    logic [ 2:0] itype;
+
+    logic        PREADY0;  // APB RAM
+    logic        PREADY1;  // GPI
+    logic        PREADY2;  // GPO
+    logic        PREADY3;  // GPIO
+    logic        PREADY4;  // FND
+    logic        PREADY5;  // UART
+    logic        PREADY6;
+
+    logic [31:0] PRDATA0;
+    logic [31:0] PRDATA1;
+    logic [31:0] PRDATA2;
+    logic [31:0] PRDATA3;
+    logic [31:0] PRDATA4;
+    logic [31:0] PRDATA5;
+    logic [31:0] PRDATA6;
+
+    logic [31:0] PADDR;
+    logic [31:0] PWDATA;
+    logic        PWRITE;
+    logic        PENABLE;
+
+    logic        PSEL0;
+    logic        PSEL1;
+    logic        PSEL2;
+    logic        PSEL3;
+    logic        PSEL4;
+    logic        PSEL5;
+    logic        PSEL6;
+
+    instruction_rom U_INSTR_ROM (.*);
+    rv32i_cpu U_RV32I_CPU (.*);
+    // data_memory U_DATA( .* );
+    apb_requester U_APB_REQUESTER (.*);
+
+    apb_bram U_APB_BRAM (
+        .*,
+        .PSEL  (PSEL0),
+        .PREADY(PREADY0),
+        .PRDATA(PRDATA0)
+    );
+
+    apb_gpi U_APB_GPI (
+        .*,
+        .sw    (sw[7:0]),
+        .PSEL  (PSEL1),
+        .PREADY(PREADY1),
+        .PRDATA(PRDATA1)
+    );
+
+    apb_gpo U_APB_GPO (
+        .*,
+        .led   (led[7:0]),
+        .PSEL  (PSEL2),
+        .PREADY(PREADY2),
+        .PRDATA(PRDATA2)
+    );
+
+    wire [7:0] gpio;
+
+    apb_gpio U_APB_GPIO (
+        .*,
+        .gpio(gpio),
+        .PSEL   (PSEL3),
+        .PREADY (PREADY3),
+        .PRDATA (PRDATA3)
+    );
+
+    assign gpio[3:0] = sw[11:8];
+    assign led[11:8] = gpio[7:4];
+endmodule
+
+module rv32i_cpu (
+    input  logic        clk,
+    input  logic        rst_n,
+    input  logic        ready,
+    input  logic [31:0] bus_rdata,
+    input  logic [31:0] instr_code,
+    output logic [31:0] instr_addr,
+    output logic [31:0] bus_addr,
+    output logic [31:0] bus_wdata,
+    output logic [ 2:0] itype,       // instruction type : funct3
+    output logic        bus_we,
+    output logic        transfer
+);
+
+    logic       rf_we;
+    logic       pc_en;
+    logic       branch;
+    logic       jal;
+    logic       jalr;
+    logic [3:0] alu_control;
+    logic       alu_srcsel;
+    logic [2:0] rf_srcsel;
+
+    control_unit U_CONTROL_UNIT (.*);
+
+    datapath U_DATAPATH (.*);
+endmodule
+</code></pre></article><article class="file" id="f12"><h3>rv32i_apb_uvm/sources_1/imports/rtl/pkg/rv32i_pkg.sv<span>37줄</span></h3><pre><code>package rv32i_pkg;
+
+  typedef enum logic [6:0]{
+    OP_RTYPE  = 7&#x27;b011_0011,
+    OP_BTYPE  = 7&#x27;b110_0011,
+    OP_STYPE  = 7&#x27;b010_0011,
+    OP_ITYPE  = 7&#x27;b001_0011,
+    OP_ILTYPE = 7&#x27;b000_0011,
+    OP_ULTYPE = 7&#x27;b011_0111,
+    OP_UATYPE = 7&#x27;b001_0111,
+    OP_JTYPE  = 7&#x27;b110_1111,
+    OP_JLTYPE = 7&#x27;b110_0111
+  } opcode_e;
+  
+  typedef enum logic [3:0] {
+  ADD  = 4&#x27;b0000,
+  SUB  = 4&#x27;b1000,
+  SLL  = 4&#x27;b0001,
+  SLT  = 4&#x27;b0010,
+  SLTU = 4&#x27;b0011,
+  XOR  = 4&#x27;b0100,
+  SRL  = 4&#x27;b0101,
+  SRA  = 4&#x27;b1101,
+  OR   = 4&#x27;b0110,
+  AND  = 4&#x27;b0111
+  } instr_rtype_e;
+  
+  typedef enum logic [2:0] {
+  BEQ  = 3&#x27;b000, 
+  BNE  = 3&#x27;b001, 
+  BLT  = 3&#x27;b100, 
+  BGE  = 3&#x27;b101, 
+  BLTU = 3&#x27;b110, 
+  BGEU = 3&#x27;b111 
+  } instr_btype_e;
+endpackage
+</code></pre></article></div></div></section>
+</main>
+<footer id="contact"><div class="wrap"><div class="mail"><span>jdh3575@naver.com</span><a class="btn solid" href="mailto:jdh3575@naver.com">메일 보내기</a></div><p class="small">© 2026 정도헌</p></div></footer>
+</body>
+</html>
